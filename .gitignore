@@ -28,6 +28,9 @@ __pycache__/
 # IDE
 .idea/
 
+# Wrangler's local cache, never part of the repository.
+.wrangler/
+
 # Deploy runbook and pre-ship checklist: kept locally, not in the repo.
 DEPLOY.md
 CHECKLIST.md

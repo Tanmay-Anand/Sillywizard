@@ -5,6 +5,7 @@
 .gitattributes
 .assetsignore
 .claude
+.wrangler
 .idea
 wrangler.jsonc
 vercel.json
