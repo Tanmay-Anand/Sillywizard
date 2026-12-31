@@ -252,10 +252,26 @@ def check_shipping():
              % (face, os.path.getsize(face) / 1e6))
 
 
+def check_hidden_files():
+    """The whole repository is served, so a tracked dot-folder that is not in
+    .assetsignore is a public URL. Wrangler's local cache was one."""
+    try:
+        out = subprocess.run(['git', 'ls-files'], capture_output=True, text=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return                                      # not a git checkout: nothing to compare
+    ignored = {l.strip().strip('/') for l in read('.assetsignore').splitlines()}
+    tops = {f.split('/')[0] for f in out.splitlines() if f.startswith('.')}
+    if '.wrangler' in tops:
+        fail('.wrangler is tracked by git. It is a local cache; run: git rm -r --cached .wrangler')
+    for t in sorted(tops - ignored):
+        fail('%s is tracked but not in .assetsignore, so it is served publicly' % t)
+
+
 def main():
     for fn in (check_js_syntax, check_css, check_paths, check_registry,
                check_phase_names,
-               check_meta, check_stamps, check_assets, check_shipping):
+               check_meta, check_stamps, check_assets, check_shipping,
+               check_hidden_files):
         try:
             fn()
         except Exception as e:                      # a broken check is a warning,
