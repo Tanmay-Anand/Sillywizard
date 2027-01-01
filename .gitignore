@@ -15,7 +15,7 @@ assets/options/
 # Notes to self, not site content.
 assets/ref/README.txt
 
-# NOT ignored, deliberately: assets/ref/face.jpg — js/face.js samples it at
+# NOT ignored, deliberately: assets/ref/face.webp — js/face.js samples it at
 # runtime for the hover-reveal portrait. Excluding it does not break the page,
 # it silently falls back to the hand-drawn stand-in.
 
@@ -34,3 +34,6 @@ __pycache__/
 # Deploy runbook and pre-ship checklist: kept locally, not in the repo.
 DEPLOY.md
 CHECKLIST.md
+
+# The update queue: notes to self, kept locally.
+FURTHER_UPDATES_IN_SILLYWIZARD.md

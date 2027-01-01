@@ -64,11 +64,11 @@ window.TEAR_GLSL = [
   '',
   /* uv is in 0..1 of the VIEWPORT (both axes), prog is 0 dark .. 1 light.
      Returns 1 where the light ground has taken over. */
-  /* `seed` shifts the noise field. The page tears TWICE — dark to light
-     between phases 03 and 04, then light to red into the footer — and with
-     one seed both boundaries came away with an identical silhouette, which
-     reads as the same shape happening again rather than as the material
-     failing a second time. */
+  /* `seed` shifts the noise field. The page tears THREE times — dark to
+     paper before the work, paper to dark after it, dark to red into the
+     footer — and with one seed every boundary came away with an identical
+     silhouette, which reads as the same shape happening again rather than as
+     the material failing again. 0 is the paper, 19 the dark, 37 the red. */
   'float tearAt(vec2 uv, float prog, float seed){',
   '  if (prog <= 0.0) return 0.0;',
   '  if (prog >= 1.0) return 1.0;',
@@ -86,6 +86,8 @@ window.TEAR_GLSL = [
 /* The light ground, shared by tear.js and substrate.js so the paper and the
    points that sit on it are lit by the same value. */
 window.TEAR_LIGHT = [0.945, 0.945, 0.937];
+/* --c-void: the ground coming back after the paper. */
+window.TEAR_DARK = [0.0275, 0.0275, 0.0275];
 /* --ui-red, in linear 0..1. The footer's ground. */
 window.TEAR_RED = [0.910, 0.153, 0.110];
 

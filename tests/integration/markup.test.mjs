@@ -8,8 +8,10 @@ import { loadPage, read } from '../helpers/site.mjs';
    itself. What differs between the builds is behaviour, and that lives in
    desktop.test.mjs and mobile.test.mjs. */
 
-const PHASES = /var PHASES = \[([^\]]*)\]/.exec(read('js/substrate.js'))[1]
+const DRAWN = /var PHASES = \[([^\]]*)\]/.exec(read('js/substrate.js'))[1]
   .match(/'([^']+)'/g).map((s) => s.slice(1, -1));
+/* SYSTEMS is drawn but put away: see the note in index.html. */
+const PHASES = DRAWN.slice(0, 4);
 
 beforeAll(() => loadPage({ width: 1440 }));
 
@@ -21,7 +23,16 @@ describe('structure', () => {
     expect($$('h1')).toHaveLength(1);
   });
 
-  it('has five sections, labelled in PHASES order', () => {
+  it('has SYSTEMS put away whole: three inert templates, and everything still inside them', () => {
+    const parked = $$('template[data-parked="systems"]');
+    expect(parked).toHaveLength(3);
+    const has = (sel) => parked.filter((t) => t.content.querySelector(sel)).length;
+    expect([has('.pane--ledger .flow__list'), has('.bgw__word--systems'), has('.bar__btn[data-goto="4"]')]).toEqual([1, 1, 1]);
+    expect(DRAWN[4]).toBe('SYSTEMS');
+    expect(document.body.textContent).not.toMatch(/What is actually the problem|Start with the system/);
+  });
+
+  it('has four sections, labelled in PHASES order', () => {
     const labels = $$('.pane').map((p) => p.getAttribute('aria-label'));
     expect(labels).toHaveLength(PHASES.length);
     labels.forEach((l, i) => {
@@ -45,7 +56,7 @@ describe('structure', () => {
   });
 
   it('keeps decorative layers out of the accessibility tree', () => {
-    for (const sel of ['.bgw', '.hud', '.reveal-host', '.m-bust', '.loader']) {
+    for (const sel of ['.bgw', '.hud', '.reveal-host', '.m-bust']) {
       expect(document.querySelector(sel).getAttribute('aria-hidden')).toBe('true');
     }
   });
@@ -68,7 +79,7 @@ describe('contact', () => {
   it('links to the Medium profile, labelled medium', () => {
     const a = document.querySelector(`.ftr__nav a[href="${MEDIUM}"]`);
     expect(a).not.toBeNull();
-    expect(text(a.querySelector('[data-label]'))).toBe('medium');
+    expect(text(a.querySelector('[data-label]'))).toBe('Medium');
   });
 
   it('has a mailto link', () => {
@@ -78,7 +89,7 @@ describe('contact', () => {
 
 describe('the footer signature', () => {
   it('is the name and the brand, with no time zone - a time zone gives away a location', () => {
-    expect(text(document.querySelector('.ftr__foot'))).toBe('TANMAY ANAND // SILLYWIZARD');
+    expect(text(document.querySelector('.ftr__foot'))).toBe('Tanmay Anand, SILLYWIZARD');
   });
 });
 
@@ -104,7 +115,7 @@ describe('the bar', () => {
     expect(last.getAttribute('href')).toBe(GITHUB);
     expect(last.target).toBe('_blank');
     expect(last.rel).toContain('noopener');
-    expect(text(last.querySelector('[data-label]'))).toBe('github');
+    expect(text(last.querySelector('[data-label]'))).toBe('GitHub');
   });
 
   it('still has an accessible name where the phone hides the label', () => {
@@ -118,16 +129,18 @@ describe('the bar', () => {
   });
 });
 
-/* WHOSE SITE THIS IS. The name used to live only in a hidden <h1>, a dim
-   vertical label on the rail (3.4:1 on dark, 2.9:1 on light - below the
-   4.5:1 readable text needs) and the last line of the footer. */
+/* WHOSE SITE THIS IS. The name stays in the corner of every screen, and the
+   opening line is followed by what the owner does. */
 describe('the owner is named where people look', () => {
-  it('names the owner and role on the first screen, right above the opening line', () => {
-    const idx = document.querySelector('.pane--void .lede__idx');
-    expect(idx).not.toBeNull();
-    expect(text(idx)).toBe('TANMAY ANAND // BACKEND & SYSTEMS ENGINEER');
-    expect(idx.nextElementSibling.tagName).toBe('H2');
-    expect(idx.closest('.vh')).toBeNull();
+  it('says what the owner does right under the opening line', () => {
+    const role = document.querySelector('.pane--void h2 + .void__role');
+    expect(role).not.toBeNull();
+    expect(text(role)).toBe('Building software that solves real problems.');
+  });
+
+  it('keeps the name in the corner on both builds', () => {
+    expect(text(document.querySelector('.who__name'))).toBe('Tanmay Anand');
+    expect(text(document.querySelector('.m-read'))).toMatch(/^Tanmay Anand/);
   });
 
   it('puts the name in the browser tab, first, so a narrow tab keeps it', () => {
@@ -135,16 +148,18 @@ describe('the owner is named where people look', () => {
     expect(/<title>([^<]*)<\/title>/.exec(read('index.html'))[1]).toBe('Tanmay Anand // SILLYWIZARD');
   });
 
-  it('writes the edge signature in body-copy grey, not the dimmest grey on the page', () => {
-    expect(read('css/site.css')).toMatch(/\.hud__edge--l\{[^}]*color:var\(--fog\)/);
+  it('writes the name in body-copy grey, not the dimmest grey on the page', () => {
+    expect(read('css/site.css')).toMatch(/\.who__name\{[^}]*color:var\(--fog\)/);
   });
 });
 
-/* THE HUD READS THE PHASE - and stops there. OBSERVER / UPTIME, then STATE
-   and COHERENCE, were removed at the owner's request. */
+/* THE HUD READS NOTHING OUT. OBSERVER / UPTIME, then STATE and COHERENCE, were
+   removed at the owner's request; the phase went too, because the bar already
+   marks the current section. */
 describe('the HUD readout', () => {
-  it('keeps the phase', () => {
-    expect(document.querySelector('[data-hud-phase]')).not.toBeNull();
+  it('leaves naming the section to the bar', () => {
+    expect(document.querySelector('[data-hud-phase]')).toBeNull();
+    expect($$('.bar__btn')).toHaveLength(PHASES.length);
   });
 
   it('shows no state and no coherence, and computes neither', () => {
@@ -154,17 +169,18 @@ describe('the HUD readout', () => {
   });
 
   it('shows no observer and no uptime', () => {
-    const labels = [...document.querySelectorAll('.hud__read .hud__row span')]
-      .map((s) => s.textContent.trim().toLowerCase());
-    expect(labels).toEqual(['phase']);
+    expect(document.querySelector('.hud__read')).toBeNull();
     expect(document.querySelector('[data-hud-uptime]')).toBeNull();
-    expect(document.querySelector('.hud__read .hud__rule')).toBeNull();
+  });
+
+  it('has no map in the corner, and the renderer keeps no copy of a frame for one', () => {
+    expect(document.querySelector('#hudMini, .hud__map, [data-hud-dot]')).toBeNull();
+    expect(read('css/site.css')).not.toMatch(/hud__(map|mini|dot)/);
+    expect(read('js/substrate.js')).not.toMatch(/preserveDrawingBuffer:\s*(true|!)|hudMini/);
   });
 
   it('runs no timer for it', () => {
-    /* Narrow on purpose: hud.js still uses setInterval for the scramble on
-       hovered links. What must not come back is time counted since load. */
-    expect(read('js/hud.js')).not.toMatch(/data-hud-uptime|Date\.now\(\)\s*-/);
+    expect(read('js/hud.js')).not.toMatch(/setInterval|data-hud-uptime|Date\.now\(\)\s*-/);
   });
 });
 
@@ -203,7 +219,7 @@ describe('no clock, no time zone', () => {
 
 describe('the leader lines and routes point at real coordinates', () => {
   it('parses every data-anchor to three finite numbers, or "end"', () => {
-    const anchors = $$('[data-anchor]').map((e) => e.dataset.anchor);
+    const anchors = $$('template[data-parked]').flatMap((t) => [...t.content.querySelectorAll('[data-anchor]')]).map((e) => e.dataset.anchor);
     expect(anchors.length).toBeGreaterThan(0);
     anchors.forEach((a) => {
       if (a === 'end') return;
@@ -313,5 +329,34 @@ describe('captures and marks are fingerprinted', () => {
       const [path, query] = u.split('?');
       expect(query, u).toBe(`v=${sha(path)}`);
     });
+  });
+});
+
+/* PHASE 1 OF THE REDESIGN: type and colour roles, held in one place. */
+describe('type and colour', () => {
+  const css = ['css/base.css', 'css/site.css', 'css/mobile.css'].map(read).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+
+  it('serves its own fonts, and every file it names exists', () => {
+    const urls = [...css.matchAll(/url\('\.\.\/(assets\/fonts\/[^']+)'\)/g)].map((m) => m[1]);
+    expect(urls.length).toBeGreaterThan(2);
+    urls.forEach((u) => expect(existsSync(u), u).toBe(true));
+    expect(read('index.html')).not.toMatch(/fonts\.g(oogleapis|static)\.com/);
+  });
+
+  it('draws no line under a link and leaves it in ink', () => {
+    expect(css).not.toMatch(/text-decoration:\s*underline/);
+    expect(css).toMatch(/\.auto__out a,\.pcard a,\.rv__link\{[^}]*color:var\(--ink\)/);
+  });
+
+  it('sets nothing smaller than 14px', () => {
+    const small = [...css.matchAll(/([^{}]+)\{[^{}]*font-size:(\d+(?:\.\d+)?)px/g)]
+      .filter((m) => +m[2] < 14 && !m[1].includes('.fpsbox')).map((m) => `${m[1].trim()} ${m[2]}`);
+    expect(small).toEqual([]);
+  });
+
+  it('writes no copy in capitals and no slashes, plus signs or arrows as ornament', () => {
+    const caps = [...css.matchAll(/([^{}]+)\{[^{}]*text-transform:\s*uppercase/g)].map((m) => m[1].trim());
+    expect(caps).toEqual(['.m-read b::first-letter']);   // one letter of the section name
+    $$('a, button, .pane').forEach((e) => expect(text(e), text(e).slice(0, 40)).not.toMatch(/\/\/|\+$|\u2192/));
   });
 });

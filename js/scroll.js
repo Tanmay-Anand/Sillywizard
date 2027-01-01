@@ -24,11 +24,20 @@ window.PAGE.register('scroll', function (scope) {
   var panes = scope.querySelectorAll('.pane');
   var ftr   = scope.querySelector('#ftr');
   var hud   = scope.querySelector('.hud');
+  var who   = scope.querySelector('.who');
   var bar   = scope.querySelector('.bar');
   var words = scope.querySelectorAll('.bgw__word');
   if (!track || !panes.length) return;
 
   var COUNT = panes.length;              // 5 phases
+  /* Which sections stand on paper (data-ground in index.html): the ground tears
+     to paper before the first of them and back to dark after the last. */
+  var PAPER = -1, AFTER = -1;
+  Array.prototype.forEach.call(panes, function (p, i) {
+    if (p.getAttribute('data-ground') !== 'paper') return;
+    if (PAPER < 0) PAPER = i;
+    AFTER = i + 1;
+  });
   var VH = window.innerHeight;
 
   /* ---- THE PIN -----------------------------------------------------------
@@ -106,6 +115,13 @@ window.PAGE.register('scroll', function (scope) {
     target = clamp(target + e.deltaY);
   }
   function onKey(e) {
+    /* SPACE BELONGS TO THE CONTROL THAT HAS FOCUS. Cancelling its keydown
+       also cancels the click a button makes from it, so Space on a nav button
+       scrolled half a screen instead of going to that section. */
+    if (e.key === ' ' && e.target.closest &&
+        e.target.closest('button, input, textarea, select, summary, [contenteditable]')) return;
+    if (e.key === ' ' && e.shiftKey)
+      { target = clamp(target - VH * 0.5); e.preventDefault(); return; }
     if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ')
       { target = clamp(target + VH * 0.5); e.preventDefault(); }
     if (e.key === 'ArrowUp' || e.key === 'PageUp')
@@ -140,7 +156,8 @@ window.PAGE.register('scroll', function (scope) {
      directly — but keyboard focus has to be able to bring a phase on screen
      (js/a11y.js), so there is exactly one door, and it goes through the same
      easing as a wheel gesture rather than teleporting. */
-  window.GOTO = function (phase) { target = clamp(pxOf(phase)); };
+  /* `t`, 0 to 1, is how far into that phase's hold to land, if it has one. */
+  window.GOTO = function (phase, t) { target = clamp(pxOf(phase) + (t ? t * (HOLDS[phase] || 0) * VH : 0)); };
 
   function onResize() {
     VH = window.innerHeight; layout();
@@ -189,8 +206,9 @@ window.PAGE.register('scroll', function (scope) {
      threshold where an eye reads it as a delay, and enough that no notch
      between two samples can expose type on the paper. */
   var SAFE = 0.010;
-  var pts = new Array(COLS + 1);
+  var pts = new Array(COLS + 1), above = new Array(COLS + 1);
   var lastClip = null;
+  var stage = scope.querySelector('#stage');
 
   function clipFooter(red) {
     ftr.style.opacity = red > 0.02 ? '1' : '0';
@@ -199,26 +217,37 @@ window.PAGE.register('scroll', function (scope) {
 
     /* Past the end there is no edge left on screen — and no clip, so the
        browser stops rasterising a full-viewport mask for a static frame. */
-    var clip = 'none';
+    var clip = 'none', cut = 'none';
     if (red > 0.02 && red < 1) {
       for (var i = 0; i <= COLS; i++) {
         var x = i / COLS;
-        var h = window.TEAR_EDGE(x, red, 37.0) - SAFE;   // 37 = the red seed
+        var edge = window.TEAR_EDGE(x, red, 37.0);       // 37 = the red seed
+        var h = edge - SAFE;
         if (h < 0) h = 0; else if (h > 1) h = 1;
         /* clip-path measures down from the top; the tear measures up from
            the bottom. */
         pts[i] = (x * 100).toFixed(2) + '% ' + ((1 - h) * 100).toFixed(2) + '%';
+        /* The other side of the same edge, right to left. */
+        above[COLS - i] = (x * 100).toFixed(2) + '% ' +
+          ((1 - Math.min(1, edge + SAFE)) * 100).toFixed(2) + '%';
       }
       clip = 'polygon(' + pts.join(',') + ',100% 100%,0% 100%)';
+      cut = 'polygon(0% 0%,100% 0%,' + above.join(',') + ')';
     }
-    if (clip !== lastClip) { ftr.style.clipPath = clip; lastClip = clip; }
+    /* THE RED SWALLOWS THE LAST SECTION TOO. Its cards are DOM, above the
+       canvas that paints the red, so while they faded they floated over the
+       ending as pale boxes. The stage keeps only what the red has not reached. */
+    if (clip !== lastClip) {
+      ftr.style.clipPath = clip; lastClip = clip;
+      if (stage) stage.style.clipPath = cut;
+    }
   }
 
   var raf = 0, last = performance.now();
 
   function tick(now) {
     raf = requestAnimationFrame(tick);
-    var dt = Math.min((now - last) / 1000, 0.1); last = now;
+    var dt = Math.max(0, Math.min((now - last) / 1000, 0.1)); last = now;
 
     // framerate-independent exponential approach
     current += (target - current) * (1 - Math.exp(-dt / EASE));
@@ -246,21 +275,27 @@ window.PAGE.register('scroll', function (scope) {
       window.SUBSTRATE.scrollProgress = progress;
 
       /* THE TEAR, and where it is placed is the whole trick. It runs across
-         the 03 -> 04 handover, a window in which BOTH neighbouring panes are
+         the handover between two sections, a window in which BOTH are
          already near zero opacity (see the distance fade below). So the DOM
          text can flip from light-on-dark to dark-on-light with a plain class
          and nobody sees the switch — no per-pixel masking of live text,
          which is the expensive way to solve this and the reason most sites
          never invert their ground mid-scroll at all. */
-      /* CENTRED ON THE 03 -> 04 MIDPOINT (pxPhase 2.5), not started there.
+      /* CENTRED ON THE MIDPOINT between the two sections, not started there.
          The class flips at tear 0.5, so the midpoint of the sweep has to be
          the moment BOTH neighbouring panes are at zero opacity — which the
          fade below reaches at a distance of 0.48. Offset it by even a third
          of a screen and the incoming pane is still 20% visible when its ink
          inverts, which reads as a colour pop rather than as a transition. */
-      var tear = Math.max(0, Math.min(1, (pxPhase - 2.15) / 0.7));
-      window.SUBSTRATE.tear = tear;
-      document.body.classList.toggle('is-light', tear > 0.5);
+      var sweep = function (i) {
+        return i < 0 ? 0 : Math.max(0, Math.min(1, (pxPhase - (i - 0.85)) / 0.7));
+      };
+      var paper = sweep(PAPER), dark = sweep(AFTER);
+      /* Once the dark has covered everything both go back to zero: the same
+         picture, and nothing left to draw. */
+      window.SUBSTRATE.tear = dark >= 1 ? 0 : paper;
+      window.SUBSTRATE.tearDark = dark >= 1 ? 0 : dark;
+      document.body.classList.toggle('is-light', paper > 0.5 && dark <= 0.5);
     }
 
     /* THE FOOTER TAKES THE LAST VIEWPORT. It fades up over the final phase
@@ -286,7 +321,10 @@ window.PAGE.register('scroll', function (scope) {
        on top of it and have to be taken away deliberately. They lead the
        tear slightly — instruments failing just before the material does
        reads as cause, the other order reads as a layer someone forgot. */
-    if (hud) hud.style.opacity = String(Math.max(0, 1 - tearRed / 0.55));
+    var chrome = Math.max(0, 1 - tearRed / 0.55);
+    if (hud) hud.style.opacity = String(chrome);
+    /* Gone for a pointer and for the Tab key too, not only to look at. */
+    if (who) { who.style.opacity = String(chrome); who.style.visibility = chrome < 0.05 ? 'hidden' : ''; }
 
     /* Covered once the red has fully arrived — the substrate is gone by
        then anyway (the shader burns it away), so this stops the two point
@@ -307,6 +345,7 @@ window.PAGE.register('scroll', function (scope) {
          live text in it. */
       var o = 1 - Math.min(1, Math.max(0, (d - 0.08) / 0.40));
       p.style.opacity = o;
+      p.style.setProperty('--o', o);                   // for a pane that fades its parts itself
       /* IS-LIVE GATES ANYTHING CLICKABLE INSIDE A PANE. Opacity does not
          stop a pointer: a phase faded to zero still has its links in the
          hit-test tree, so a visitor clicking empty space on one screen can

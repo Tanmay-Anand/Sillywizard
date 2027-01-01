@@ -1,18 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { bootSite, frames, setBox } from '../helpers/boot.mjs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { bootSite, frames } from '../helpers/boot.mjs';
 import { read } from '../helpers/site.mjs';
 
-/* THE PROJECT CARDS IN 05, IN TWO BANDS OF THREE.
- *
- * They were briefly one scrolling column of six, which failed twice over: a
- * card sliced by the window's edge read as a rendering fault rather than as a
- * hint that the list continued, and hovering a card already opens its panel,
- * so a column that also tracked the pointer meant the card under the cursor
- * kept changing while the panel flickered between projects.
- *
- * What these tests hold down is the fix: six cards of ONE kind, split by
- * position only, with no gesture attached to either band.
- */
+/* THE PROJECTS IN OPEN SOURCE. One set of articles: a phone shows them as
+ * cards, a wide screen as a list of names beside the chosen project's pictures
+ * (js/lookbook.js). */
 
 let run;
 beforeEach(() => { run = bootSite({ width: 1440, height: 900, search: '?skip' }); });
@@ -20,23 +12,25 @@ afterEach(() => window.PAGE && window.PAGE.unmount());
 
 const dispersal = () => document.querySelector('.pane--dispersal');
 const cards = (sel) => [...dispersal().querySelectorAll(`${sel} .pcard`)];
-const nameOf = (el) => el.querySelector('b').textContent.trim();
+// The name alone: a project with a release carries its version inside the <b>.
+const nameOf = (el) => el.querySelector('b').firstChild.textContent.trim();
 
-describe('the project bands', () => {
+describe('the projects', () => {
   it('mounts without an error', () => {
     frames(5);
     expect(run.errors).toEqual([]);
   });
 
-  it('holds four in the right column and three along the bottom', () => {
-    expect(cards('.disp__feat').map(nameOf)).toEqual(['Praxis Chess', 'Redkeep', 'Forte', 'Carta']);
-    expect(cards('.disp__slots').map(nameOf)).toEqual(['Sheaf', 'Vantix', 'GoblinKit']);
+  it('are one list, with the two that lead first', () => {
+    expect(cards('.disp__feat').map(nameOf))
+      .toEqual(['Praxis Chess', 'Carta', 'Redkeep', 'Forte', 'Sheaf', 'Vantix', 'GoblinKit']);
+    expect(dispersal().querySelectorAll('.pcard')).toHaveLength(7);
   });
 
   /* The section is headed OPEN SOURCE. Gremlin - design documents, no
      repository - came off the page so that every card can back that up. */
   it('links every project to a public repository or site, with nothing marked unpublished', () => {
-    const all = cards('.disp__feat').concat(cards('.disp__slots'));
+    const all = cards('.disp__feat');
     all.forEach((c) => {
       expect(c.querySelector('a[href^="https://"]'), nameOf(c)).not.toBeNull();
       expect(c.querySelector('s.slot'), nameOf(c)).toBeNull();
@@ -72,7 +66,7 @@ describe('the project bands', () => {
      what broke when GoblinKit's repository went public. */
   it('gives every project a way in, or says there is none', () => {
     const auto = [...document.querySelectorAll('.pane--field .auto__out')];
-    cards('.disp__feat').concat(cards('.disp__slots'), auto).forEach((c) => {
+    cards('.disp__feat').concat(auto).forEach((c) => {
       const link = c.querySelector('a');
       const marker = c.querySelector('s.slot');
       expect(Boolean(link), nameOf(c)).toBe(!marker);
@@ -105,31 +99,182 @@ describe('reading a card over the particle field', () => {
   });
 });
 
-describe('the reveal, from either band', () => {
-  const hover = (el) => el.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
-  const openLayer = () => document.querySelector('.reveal.is-open');
+describe('the lookbook', () => {
+  const pick = (el) => { el.querySelector('b').click(); frames(10); };
+  const active = () => cards('.disp__feat').filter((c) => c.classList.contains('is-active')).map(nameOf);
+  const spread = () => dispersal().querySelectorAll('.book__spread.is-on');
+  const wheel = (dy) => window.dispatchEvent(new WheelEvent('wheel', { deltaY: dy, cancelable: true }));
+  const hold = () => parseFloat(dispersal().dataset.hold) * window.innerHeight;
 
-  /* The phase has to be the live one: a link in a pane faded to zero is still
-     clickable, so the page suppresses both until its phase arrives. */
-  beforeEach(() => { window.GOTO(4); frames(240); });
+  beforeEach(() => { window.GOTO(1); frames(120); });
 
-  it('opens a project from the right column', () => {
-    hover(cards('.disp__feat')[0]);
-    expect(openLayer().querySelector('.rv__name').textContent).toBe('Praxis Chess');
+  it('opens on the first project, with one spread showing', () => {
+    expect(active()).toEqual(['Praxis Chess']);
+    expect(spread()).toHaveLength(1);
   });
 
-  it('opens a project from the bottom band the same way', () => {
-    /* Every card in the band, not one by position - which card sits where
-       changes as projects come and go. */
-    /* The FRONT layer: moving from one card to the next leaves the previous
-       panel open while it fades out behind the new one. */
-    const front = () => document.querySelector('.reveal.is-open.is-front');
-    cards('.disp__slots').forEach((card) => {
-      hover(card);
-      expect(front().querySelector('.rv__name').textContent).toBe(nameOf(card));
-      // And with its frames: the bottom band is not a second-class entry.
-      expect(front().querySelectorAll('.rv__shot img').length, nameOf(card)).toBeGreaterThan(0);
+  it('shows the project whose name is pointed at, with that project\'s own pictures', () => {
+    cards('.disp__feat').forEach((card) => {
+      pick(card);
+      expect(active()).toEqual([nameOf(card)]);
+      const want = [...card.querySelector('template').content.querySelectorAll('.rv__shot img')].map((i) => i.getAttribute('src'));
+      expect([...spread()[0].querySelectorAll('img')].map((i) => i.getAttribute('src'))).toEqual(want);
     });
+  });
+
+  it('chooses a name when it is clicked, never when it is only pointed at', () => {
+    const [, b, c] = cards('.disp__feat');
+    ['pointerenter', 'pointermove', 'mouseenter', 'mouseover'].forEach((t) => b.dispatchEvent(new PointerEvent(t, { pointerType: 'mouse', clientX: 9, clientY: 9, bubbles: true })));
+    frames(40);
+    expect(active()).toEqual(['Praxis Chess']);
+    pick(c);
+    expect(active()).toEqual([nameOf(c)]);
+  });
+
+  it('follows the keyboard', () => {
+    cards('.disp__feat')[4].querySelector('a').focus();
+    expect(active()).toEqual(['Sheaf']);
+  });
+
+  it('steps through all seven as the section is scrolled, without a pointer', () => {
+    const seen = [active()[0]];
+    for (let i = 0; i < 42; i++) {
+      wheel(hold() / 42); frames(20);
+      if (seen[seen.length - 1] !== active()[0]) seen.push(active()[0]);
+    }
+    expect(seen).toEqual(cards('.disp__feat').map(nameOf));
+  });
+
+  it('leaves the page from the link and from the picture, and never from the name', () => {
+    const card = cards('.disp__feat')[1], went = [];
+    const a = card.querySelector('a');
+    a.addEventListener('click', (e) => { e.preventDefault(); went.push(a.href); });
+    pick(card); pick(card); card.querySelector('.pcard__mark').click(); card.querySelector(':scope > span').click();
+    expect(went).toEqual([]);
+    dispersal().querySelector('[data-book]').click();
+    a.click();
+    expect(went).toEqual(['https://github.com/Tanmay-Anand/Carta', 'https://github.com/Tanmay-Anand/Carta']);
+  });
+
+  it('fetches no picture while the opening screen loads, and all of them after', () => {
+    const imgs = () => [...document.querySelectorAll('.book__spread img')];
+    window.PAGE.unmount();
+    bootSite({ width: 1440, height: 900, search: '?skip' });
+    frames(30);                                                       // half a second in
+    expect(imgs().length).toBeGreaterThan(7);
+    expect(imgs().filter((i) => i.hasAttribute('src'))).toHaveLength(0);
+    window.GOTO(1); frames(10);                                       // leaving before the timer
+    expect(imgs().every((i) => i.hasAttribute('src'))).toBe(true);
+  });
+
+  /* Fading a screenshot shows the particles through it, as if they lay on top. */
+  it('never makes a picture transparent: it is uncovered, not faded in', () => {
+    const css = read('css/site.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(css).toMatch(/\.pane--dispersal\{ opacity:1 !important; \}/);
+    [...css.matchAll(/([^{}]*(?:\[data-book\]|\.book__(?:spread|plate))[^{}]*)\{([^}]*)\}/g)]
+      .forEach(([, sel, body]) => expect(body, sel.trim()).not.toMatch(/opacity/));
+    window.GOTO(0.7); frames(120);
+    expect(parseFloat(dispersal().style.getPropertyValue('--o'))).toBeCloseTo(0.45, 1);
+  });
+
+  it('names a layout for every spread, and the stylesheet has each one', () => {
+    const css = read('css/site.css');
+    document.querySelectorAll('.book__spread').forEach((s) => {
+      const kind = [...s.classList].find((c) => c.startsWith('book__spread--'));
+      expect(css, kind).toContain(`.${kind} .book__plate`);
+    });
+  });
+});
+
+/* Asked for: crisp pictures, and a wipe that takes both panels together. */
+describe('going from one project to the next', () => {
+  it('shows each project at once, the first time and after', () => {
+    window.GOTO(1); frames(120);
+    const all = cards('.disp__feat');
+    [...all, ...all].forEach((c) => {
+      c.querySelector('b').click(); frames(10);
+      const on = [...document.querySelectorAll('.book__spread.is-on')];
+      expect(on, nameOf(c)).toHaveLength(1);
+      expect(on[0].className.trim().split(/\s+/), nameOf(c)).toHaveLength(3);
+      expect(on[0].querySelector('img').getAttribute('src'))
+        .toBe(c.querySelector('template').content.querySelector('img').getAttribute('src'));
+    });
+  });
+
+  it('takes the last one away, and only the last one', () => {
+    window.GOTO(1); frames(120);
+    const all = cards('.disp__feat'), spreads = [...document.querySelectorAll('.book__spread')];
+    const pick = (i) => { all[i].querySelector('b').click(); frames(10); };
+    pick(2); pick(4);
+    expect(spreads[2].classList).toContain('is-off');
+    expect(spreads[4].classList).not.toContain('is-off');
+    pick(2);                                             // straight back again
+    expect(spreads[2].classList).toContain('is-on');
+    expect(spreads[2].classList).not.toContain('is-off');
+  });
+
+  it('wipes the spread, never one panel of it', () => {
+    const rules = read('css/site.css').replace(/\/\*[\s\S]*?\*\//g, '').match(/[^{}]*\.book__plate[^{}]*\{[^}]*\}/g);
+    expect(rules.length).toBeGreaterThan(5);
+    rules.forEach((r) => expect(r).not.toMatch(/transition|animation|clip-path/));
+  });
+});
+
+/* work.html is the plain list. Its words are the cards' words. */
+describe('the index page', () => {
+  const page = () => new DOMParser().parseFromString(read('work.html'), 'text/html');
+  const rows = () => [...page().querySelectorAll('li')];
+
+  it('is offered when there is no JavaScript, and not linked under the names', () => {
+    expect(dispersal().querySelector('a[href="work.html"]')).toBeNull();   // asked for: the list of names is enough
+    expect(/<noscript>[\s\S]*?<\/noscript>/.exec(read('index.html'))[0]).toContain('href="work.html"');
+    expect(page().querySelector('script')).toBeNull();
+  });
+
+  it('lists every project on the site, saying the same thing about each', () => {
+    const all = cards('.disp__feat').concat([...document.querySelectorAll('.auto__out')].filter((a) => nameOf(a) === 'Contract Sentinel'));
+    expect(rows().map((r) => r.querySelector('h2').textContent.trim())).toEqual(all.map(nameOf));
+    all.forEach((c, i) => {
+      const r = rows()[i];
+      expect(r.querySelector('p').textContent, nameOf(c)).toBe(c.querySelector('span').textContent);
+      expect(r.querySelector('h2 a').getAttribute('href'), nameOf(c)).toBe(c.querySelector('a').getAttribute('href'));
+      expect(r.querySelector('.rel').textContent.trim(), nameOf(c)).toBe((c.querySelector('.ver') || { textContent: '' }).textContent);
+    });
+  });
+});
+
+/* js/links.js: a section can be shared, refreshed and gone back to. */
+describe('section addresses', () => {
+  const btn = (i) => document.querySelector(`.bar__btn[data-goto="${i}"]`);
+  const settle = async () => { for (let i = 0; i < 12; i++) { frames(20); await Promise.resolve(); } };
+
+  it('follows the scroll, and the first section has none', async () => {
+    window.GOTO(2); await settle();
+    expect(location.hash).toBe('#automation');
+    window.GOTO(0); await settle();
+    expect(location.hash).toBe('');
+  });
+
+  it('adds a step to the history for a section chosen from the bar, and only then', async () => {
+    const push = vi.spyOn(history, 'pushState');
+    window.GOTO(3); await settle();
+    expect(push).not.toHaveBeenCalled();
+    btn(1).click(); await settle();
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(location.hash).toBe('#open-source');
+    push.mockRestore();
+  });
+
+  it('opens on the section its address names', async () => {
+    window.PAGE.unmount();
+    history.replaceState(null, '', '/?skip#backend');
+    window.PAGE.mount(document, null); await settle();
+    expect(document.querySelectorAll('.pane')[3].classList.contains('is-live')).toBe(true);
+    history.replaceState(null, '', '/?skip');
+  });
+
+  it('puts no element at the address, or the browser would scroll the stage to it', () => {
+    ['build', 'open-source', 'automation', 'backend', 'systems'].forEach((id) => expect(document.getElementById(id), id).toBeNull());
   });
 });
 
@@ -139,7 +284,7 @@ describe('the reveal, from either band', () => {
    every description onto an extra line. Greyscale at rest, so six logos in
    six colours read as one set; full colour when the card is active. */
 describe('the project marks', () => {
-  const all = () => cards('.disp__feat').concat(cards('.disp__slots'));
+  const all = () => cards('.disp__feat');
   const css = read('css/site.css');
 
   it('gives every card exactly one mark, its own', () => {
@@ -173,17 +318,6 @@ describe('the project marks', () => {
     expect(css).toMatch(/\.pcard\.is-active \.pcard__mark[^{]*\{[^}]*filter:none/);
   });
 
-  it('shrinks to the name line on short screens, and wins over the bottom-row size', () => {
-    /* At 1280x720 a full-size mark made four cards wrap one line more,
-       which ran the right column into the bottom row. The short-screen rule
-       has to come AFTER .disp__slots .pcard__mark, or that rule overrides it. */
-    const bottomRow = css.indexOf('.disp__slots .pcard__mark{');
-    const short = css.search(/@media \(max-height: 880px\)\{\s*\.pcard__mark\{/);
-    expect(bottomRow).toBeGreaterThan(-1);
-    expect(short).toBeGreaterThan(bottomRow);
-    expect(css.slice(short)).toMatch(/\.pcard__mark\{[^}]*max-height:18px/);
-  });
-
   it('floats beside the name rather than taking a column', () => {
     expect(css).toMatch(/\.pcard__mark\{[^}]*float:right/);
     expect(css).toMatch(/\.pcard\{[^}]*display:flow-root/);
@@ -196,58 +330,56 @@ describe('the project marks', () => {
 describe('Carta in OPEN SOURCE', () => {
   const carta = () => cards('.disp__feat').find((c) => nameOf(c) === 'Carta');
 
-  it('closes the right column, under Forte', () => {
-    expect(cards('.disp__feat').pop()).toBe(carta());
-  });
-
   it('pairs the desktop map with the Android app, each named', () => {
     const tpl = carta().querySelector('template').content;
     expect([...tpl.querySelectorAll('.rv__cap')].map((c) => c.textContent.trim()))
-      .toEqual(['// desktop', '// mobile app']);
+      .toEqual(['Desktop app', 'Android app']);
     expect([...tpl.querySelectorAll('.rv__shot img')].map((i) => i.getAttribute('src').split('?')[0]))
-      .toEqual(['assets/shots/carta-map.webp', 'assets/shots/carta-app.webp']);
+      .toEqual(['assets/shots/carta-desktop.webp', 'assets/shots/carta-android.webp']);
   });
 
-  it('shows the same two frames in AUTOMATION, so the two sections never disagree', () => {
-    const auto = [...document.querySelectorAll('.auto__out')].find((a) => a.querySelector('b').textContent === 'Carta');
-    const srcs = (el) => [...el.querySelector('template').content.querySelectorAll('img')].map((i) => i.getAttribute('src'));
-    expect(srcs(auto)).toEqual(srcs(carta()));
+  it('says what it is, and links to the repository and to the newest release, whichever that is', () => {
+    expect(carta().querySelector(':scope > span').textContent).toBe(
+      'A network survey tool that documents every device, with the evidence.');
+    expect(carta().querySelector(':scope > a').getAttribute('href')).toBe('https://github.com/Tanmay-Anand/Carta');
+    expect(carta().querySelector('template').content.querySelector('.rv__link').getAttribute('href'))
+      .toBe('https://github.com/Tanmay-Anand/Carta/releases/latest');
   });
 });
 
-/* A PANEL NEVER SITS ON THE BOTTOM ROW. Centred on the screen, a tall panel
-   (GoblinKit's) grew down over the row and hid the very card it came from.
-   js/reveal.js lifts it until it clears the row by LIFT_GAP, and never lifts
-   it off the top of the screen. */
-describe('the panel and the bottom row', () => {
-  beforeEach(() => { window.GOTO(4); frames(240); });
-  const layer = () => document.querySelector('.pane--dispersal .reveal.is-open.is-front');
-  const open = (card) => card.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
-  const panelsAt = (top, bottom) => document.querySelectorAll('.pane--dispersal .reveal__panel')
-    .forEach((p) => setBox(p, { top, left: 400, width: 500, height: bottom - top }));
-
-  it('lifts a panel that would reach the row, until it clears it by 28px', () => {
-    setBox(document.querySelector('.disp__slots'), { top: 500, left: 300, width: 700, height: 120 });
-    panelsAt(200, 600);                                 // 100px into the row
-    open(cards('.disp__slots').find((c) => nameOf(c) === 'GoblinKit'));
-    expect(layer().style.getPropertyValue('--rv-lift')).toBe('128.0px');   // 600 - (500 - 28)
+describe('the sections do not repeat each other', () => {
+  const said = (c) => c.querySelector(':scope > span').textContent.trim();
+  it('AUTOMATION shows the three that work unattended, and no sentence appears twice', () => {
+    const auto = [...document.querySelectorAll('.auto__out')], all = cards('.disp__feat').concat(auto);
+    expect(auto.map(nameOf)).toEqual(['Contract Sentinel', 'Redkeep', 'GoblinKit']);
+    expect(new Set(all.map(said)).size).toBe(all.length);
   });
-
-  it('leaves a panel alone when it already clears the row', () => {
-    setBox(document.querySelector('.disp__slots'), { top: 700, left: 300, width: 700, height: 120 });
-    panelsAt(200, 600);
-    open(cards('.disp__slots')[0]);
-    expect(layer().style.getPropertyValue('--rv-lift')).toBe('0px');
+  it('Redkeep shows the same pictures in both places', () => {
+    const src = (c) => [...c.querySelector('template').content.querySelectorAll('img')].map((i) => i.getAttribute('src'));
+    const [a, b] = [cards('.disp__feat'), [...document.querySelectorAll('.auto__out')]].map((l) => l.find((c) => nameOf(c) === 'Redkeep'));
+    expect(src(a)).toEqual(src(b)); expect(src(a).length).toBeGreaterThan(0);
+    expect(a.querySelector(':scope > a').getAttribute('href')).toBe(b.querySelector(':scope > a').getAttribute('href'));
   });
+});
 
-  it('never lifts a panel off the top of the screen', () => {
-    setBox(document.querySelector('.disp__slots'), { top: 300, left: 300, width: 700, height: 120 });
-    panelsAt(60, 600);                                  // would need 328px; only 44px to spare
-    open(cards('.disp__slots')[0]);
-    expect(layer().style.getPropertyValue('--rv-lift')).toBe('44.0px');    // 60 - 16
+describe('what each project is made as', () => {
+  it('is said on every card, in the same words as work.html', () => {
+    const page = new DOMParser().parseFromString(read('work.html'), 'text/html');
+    const there = Object.fromEntries([...page.querySelectorAll('li')].map((l) => [l.querySelector('h2').textContent.trim(), l.querySelector('.kind').textContent.trim()]));
+    cards('.disp__feat').forEach((c) => {
+      const k = c.querySelector(':scope > .kind').textContent.trim();
+      expect(k, nameOf(c)).toBe(there[nameOf(c)]);
+    });
   });
+});
 
-  it('moves the panel by the lift in CSS', () => {
-    expect(read('css/site.css')).toMatch(/\.reveal__panel\{[^}]*translate:-50% calc\(-50% - var\(--rv-lift, 0px\)\)/);
+/* Only a published release gets a number. The other projects carry build-file
+   placeholders (0.1.0), which would claim a release that does not exist. */
+describe('release versions', () => {
+  it('sit beside the name of the projects that have a release, and no others', () => {
+    const all = cards('.disp__feat').concat([...document.querySelectorAll('.auto__out')]);
+    const versioned = all.filter((c) => c.querySelector('b .ver'));
+    expect([...new Set(versioned.map(nameOf))].sort()).toEqual(['Carta', 'Forte', 'Praxis Chess']);
+    versioned.forEach((c) => expect(c.querySelector('.ver').textContent, nameOf(c)).toMatch(/^v\d+\.\d+\.\d+$/));
   });
 });

@@ -14,7 +14,7 @@
        phone never constructs the scroll accumulator, and it only constructs
        the renderer if js/mobile.js decides the phone can carry it - that
        module loads and mounts the live scripts itself, after first paint. */
-    var MOBILE = ['mobile', 'chrome', 'a11y', 'fps', 'reveal', 'mpager'];
+    var MOBILE = ['mobile', 'a11y', 'fps', 'reveal', 'mpager', 'links', 'contact', 'marks'];
     var isMobile = document.documentElement.classList.contains('is-mobile');
     window.PAGE.mount(document, isMobile ? MOBILE : null);
   }

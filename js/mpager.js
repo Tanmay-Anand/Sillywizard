@@ -111,7 +111,16 @@ window.PAGE.register('mpager', function (scope) {
              : (i <= 0 ? 0 : g.sections[i].start - g.line);
     goTo(M.nearestStop(s, Math.max(0, Math.min(g.maxY, want))));
   };
-  window.M_PAGER = { stops: stops, busy: function () { return busy; } };
+  /* The page on which an element can be read whole; failing that, the nearest. */
+  function toElement(el) {
+    var g = geometry(), s = M.pageStops(g), y = window.scrollY, r = el.getBoundingClientRect();
+    var top = r.top + y, bottom = r.bottom + y;
+    for (var i = 0; i < s.length; i++) {
+      if (top >= s[i] + g.top && bottom <= s[i] + g.bottom) { goTo(s[i]); return; }
+    }
+    goTo(M.nearestStop(s, Math.max(0, Math.min(g.maxY, top - g.top))));
+  }
+  window.M_PAGER = { stops: stops, busy: function () { return busy; }, to: toElement };
 
   /* ---- touch ------------------------------------------------------------------ */
   function within(el, sel) { return !!(el && el.closest && el.closest(sel)); }

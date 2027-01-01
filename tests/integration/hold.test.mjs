@@ -15,7 +15,7 @@ import { bootSite, frames } from '../helpers/boot.mjs';
 
 let run;
 beforeEach(() => {
-  run = bootSite({ width: 1440, height: 900, search: '?skip' });
+  run = bootSite({ systems: true, width: 1440, height: 900, search: '?skip' });
   window.SUBSTRATE = {};                          // so scroll.js publishes progress
 });
 afterEach(() => window.PAGE && window.PAGE.unmount());
@@ -28,14 +28,14 @@ const wheel = (dy) => window.dispatchEvent(new WheelEvent('wheel', { deltaY: dy,
 const panes = () => [...document.querySelectorAll('.pane')];
 
 describe('a pane can hold the page still', () => {
-  it('SYSTEMS asks for a hold, and nothing else does', () => {
+  it('the two sections that step through something ask for a hold, and nothing else does', () => {
+    expect(panes().filter((p) => p.hasAttribute('data-hold')).map((p) => p.getAttribute('aria-label')))
+      .toEqual(['Phase 02, Open source', 'Phase 05, Systems']);
     expect(+document.querySelector('.pane--ledger').dataset.hold).toBeGreaterThan(0);
-    panes().filter((p) => !p.classList.contains('pane--ledger'))
-      .forEach((p) => expect(p.hasAttribute('data-hold'), p.className).toBe(false));
   });
 
   it('while held, the copy does not move at all', () => {
-    window.GOTO(2); frames(60);
+    window.GOTO(4); frames(60);
     wheel(HOLD() * 0.1); frames(60);              // inside the hold
     const a = ty();
     wheel(HOLD() * 0.4); frames(60);
@@ -43,43 +43,44 @@ describe('a pane can hold the page still', () => {
     wheel(HOLD() * 0.4); frames(60);
     expect(b).toBe(a);
     expect(ty()).toBe(a);
-    expect(a).toBeCloseTo(-2 * VH(), 0);
+    expect(a).toBeCloseTo(-4 * VH(), 0);
   });
 
   it('while held, the section is centred and fully legible', () => {
-    window.GOTO(2); frames(60); wheel(HOLD() * 0.5); frames(60);
-    expect(+panes()[2].style.opacity).toBe(1);
-    expect(panes()[2].classList.contains('is-live')).toBe(true);
-    expect(window.SUBSTRATE.progress).toBe(2);
+    window.GOTO(4); frames(60); wheel(HOLD() * 0.5); frames(60);
+    expect(+panes()[4].style.opacity).toBe(1);
+    expect(panes()[4].classList.contains('is-live')).toBe(true);
+    expect(window.SUBSTRATE.progress).toBe(4);
   });
 
   it('reports how far through the hold the reader is', () => {
-    window.GOTO(2); frames(60);
-    expect(window.SCROLL.hold).toBe(2);
+    window.GOTO(4); frames(60);
+    expect(window.SCROLL.hold).toBe(4);
     expect(window.SCROLL.t).toBeCloseTo(0, 2);
     wheel(HOLD() * 0.5); frames(60);
-    expect(window.SCROLL.hold).toBe(2);
+    expect(window.SCROLL.hold).toBe(4);
     expect(window.SCROLL.t).toBeCloseTo(0.5, 1);
   });
 
   it('keeps the SCROLL readout moving through the hold, so the page never feels stuck', () => {
-    window.GOTO(2); frames(60);
+    window.GOTO(4); frames(60);
     const a = window.SUBSTRATE.scrollProgress;
     wheel(HOLD() * 0.5); frames(60);
     expect(window.SUBSTRATE.scrollProgress).toBeGreaterThan(a);
   });
 
   it('carries on after the hold exactly where the next section starts', () => {
-    window.GOTO(2); frames(60); wheel(HOLD()); frames(60);
+    const hold = parseFloat(panes()[1].dataset.hold) * VH();
+    window.GOTO(1); frames(60); wheel(hold); frames(60);
     wheel(VH()); frames(90);
-    expect(window.SUBSTRATE.progress).toBeCloseTo(3, 1);
-    expect(panes()[3].classList.contains('is-live')).toBe(true);
+    expect(window.SUBSTRATE.progress).toBeCloseTo(2, 1);
+    expect(panes()[2].classList.contains('is-live')).toBe(true);
   });
 });
 
 describe('a hold is invisible to every other section', () => {
   it('GOTO lands each section where it always did', () => {
-    [0, 1, 3, 4].forEach((i) => {
+    [0, 1, 2, 3].forEach((i) => {
       window.GOTO(i); frames(90);
       expect(window.SUBSTRATE.progress, `phase ${i}`).toBeCloseTo(i, 2);
       expect(panes()[i].classList.contains('is-live'), `phase ${i}`).toBe(true);
@@ -87,24 +88,32 @@ describe('a hold is invisible to every other section', () => {
   });
 
   it('GOTO SYSTEMS lands at the START of its hold - on the first question', () => {
-    window.GOTO(4); frames(90);
-    window.GOTO(2); frames(120);
-    expect(window.SCROLL.hold).toBe(2);
+    window.GOTO(2); frames(90);
+    window.GOTO(4); frames(120);
+    expect(window.SCROLL.hold).toBe(4);
     expect(window.SCROLL.t).toBeLessThan(0.02);
   });
 
   it('a section without a hold maps scroll to position one to one', () => {
-    window.GOTO(1); frames(90);
-    expect(ty()).toBeCloseTo(-1 * VH(), 0);
+    window.GOTO(2); frames(90);
+    expect(ty()).toBeCloseTo(-2 * VH(), 0);
     wheel(VH() * 0.3); frames(90);
-    expect(ty()).toBeCloseTo(-1.3 * VH(), 0);
+    expect(ty()).toBeCloseTo(-2.3 * VH(), 0);
   });
 
-  it('the ground still turns across SYSTEMS -> AUTOMATION, after the hold', () => {
-    window.GOTO(2); frames(60); wheel(HOLD()); frames(60);
-    expect(window.SUBSTRATE.tear).toBe(0);
-    window.GOTO(3); frames(120);
+  it('is paper for the two sections that ask for it, and dark on both sides', () => {
+    const light = [];
+    [0, 1, 2, 3, 4].forEach((i) => { window.GOTO(i); frames(120); light.push(document.body.classList.contains('is-light')); });
+    expect(light).toEqual([false, true, true, false, false]);
+    expect(panes().map((p) => p.dataset.ground === 'paper')).toEqual(light);
+  });
+
+  it('brings the dark back with a tear of its own, then has nothing left to draw', () => {
+    window.GOTO(2.5); frames(120);
     expect(window.SUBSTRATE.tear).toBe(1);
+    expect(window.SUBSTRATE.tearDark).toBeCloseTo(0.5, 1);
+    window.GOTO(3); frames(120);
+    expect([window.SUBSTRATE.tear, window.SUBSTRATE.tearDark]).toEqual([0, 0]);
   });
 
   it('End still reaches the footer', () => {

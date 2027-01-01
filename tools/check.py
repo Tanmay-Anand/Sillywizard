@@ -196,7 +196,7 @@ def check_meta():
     elif origins:
         host = origins.pop()
         for k, u in urls.items():
-            local = u.replace(host, '').lstrip('/')
+            local = u.replace(host, '').lstrip('/').split('?')[0]
             if local and not os.path.exists(local):
                 fail('%s points at %s, which does not exist in the build' % (k, local))
         if 'sillywizard.dev' in host:
@@ -245,8 +245,8 @@ def check_shipping():
         if not os.path.exists('.gitignore') or 'assets/options' not in read('.gitignore'):
             fail('assets/options is %.1f MB of exploration renders and is not '
                  'ignored' % (n / 1e6))
-    face = 'assets/ref/face.jpg'
-    if os.path.exists(face) and os.path.getsize(face) > 600_000:
+    face = 'assets/ref/face.webp'
+    if os.path.exists(face) and os.path.getsize(face) > 300_000:
         warn('%s is %.1f MB and js/substrate.js fetches it at boot on desktop. '
              'Re-export smaller, or defer it to first pointer move.'
              % (face, os.path.getsize(face) / 1e6))

@@ -24,6 +24,12 @@ window.PAGE.register('tear', function (scope) {
   var gl = canvas.getContext('webgl', { alpha: true, antialias: false });
   if (!gl) return;
 
+  /* A browser can take the context away - a driver reset, a laptop waking up.
+     The ground then stops being painted while the text on it keeps turning
+     black for paper that is not there. The class hands both grounds to CSS. */
+  function onLost() { document.documentElement.classList.add('is-groundless'); }
+  canvas.addEventListener('webglcontextlost', onLost);
+
   var VERT = [
     'attribute vec2 aP;',
     'void main(){ gl_Position = vec4(aP, 0.0, 1.0); }'
@@ -32,7 +38,7 @@ window.PAGE.register('tear', function (scope) {
   var FRAG = [
     'precision highp float;',
     'uniform vec2 uRes;',
-    'uniform float uProg, uSeed;',
+    'uniform float uProg, uSeed, uCrust;',
     'uniform vec3 uLight;',
     window.TEAR_GLSL,
     'void main(){',
@@ -42,7 +48,7 @@ window.PAGE.register('tear', function (scope) {
     /* A hairline of grain along the cut, so the join has a crust instead of
        being a clean edge. Cheap: it reuses the noise the boundary already
        needed. */
-    '  float crust = vnT(uv * 220.0) * 0.05 - 0.025;',
+    '  float crust = (vnT(uv * 220.0) * 0.05 - 0.025) * uCrust;',
     '  gl_FragColor = vec4(uLight + crust, t);',
     '}'
   ].join('\n');
@@ -73,6 +79,7 @@ window.PAGE.register('tear', function (scope) {
   var uProg = gl.getUniformLocation(prog, 'uProg');
   var uLight = gl.getUniformLocation(prog, 'uLight');
   var uSeed  = gl.getUniformLocation(prog, 'uSeed');
+  var uCrust = gl.getUniformLocation(prog, 'uCrust');
 
   gl.disable(gl.DEPTH_TEST);
   gl.enable(gl.BLEND);
@@ -135,7 +142,9 @@ window.PAGE.register('tear', function (scope) {
     gl.useProgram(prog);
     gl.uniform2f(uRes, canvas.width, canvas.height);
 
-    /* TWO GROUNDS, ONE QUAD, DRAWN IN ORDER. The light paper arrives first
+    var dark = (window.SUBSTRATE && window.SUBSTRATE.tearDark) || 0;
+    gl.uniform1f(uCrust, 1.0);
+    /* THREE GROUNDS, ONE QUAD, DRAWN IN ORDER. The light paper arrives first
        and the red arrives over it — the same operation twice rather than a
        special case for the ending, which is the whole point: the footer is
        not a different website, it is the material failing one more time. */
@@ -144,6 +153,16 @@ window.PAGE.register('tear', function (scope) {
       gl.uniform1f(uSeed, 0.0);
       gl.uniform3fv(uLight, window.TEAR_LIGHT);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    /* No crust on the dark: the void beside it is a flat colour, and grain on
+       one and not the other would show the moment this stops being drawn. */
+    if (p > 0 && dark > 0) {
+      gl.uniform1f(uProg, dark);
+      gl.uniform1f(uSeed, 19.0);
+      gl.uniform1f(uCrust, 0.0);
+      gl.uniform3fv(uLight, window.TEAR_DARK);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.uniform1f(uCrust, 1.0);
     }
     if (red > 0) {
       gl.uniform1f(uProg, red);
@@ -157,5 +176,6 @@ window.PAGE.register('tear', function (scope) {
   return function () {
     cancelAnimationFrame(raf);
     window.removeEventListener('resize', resize);
+    canvas.removeEventListener('webglcontextlost', onLost);
   };
 });

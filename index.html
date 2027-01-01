@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Tanmay Anand // SILLYWIZARD</title>
-<meta name="description" content="SILLYWIZARD // Tanmay Anand. Backend and systems engineer: Java, Spring Boot, APIs, Docker, Linux, and a habit of asking why a system is shaped the way it is." />
+<meta name="description" content="Software built end to end: Java and Spring Boot services, desktop and Android apps, and the web. Praxis Chess, Carta, Forte and more, by Tanmay Anand." />
 <meta name="color-scheme" content="dark light" />
 <meta name="theme-color" content="#070707" />
 <link rel="canonical" href="https://sillywizard.space/" />
@@ -20,21 +20,20 @@
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="SILLYWIZARD" />
 <meta property="og:title" content="SILLYWIZARD // Tanmay Anand" />
-<meta property="og:description" content="Backend and systems engineer. Most of what I build is invisible." />
+<meta property="og:description" content="Most of what I build is invisible. The rest is here: Praxis Chess, Carta, Forte and more." />
 <meta property="og:url" content="https://sillywizard.space/" />
-<meta property="og:image" content="https://sillywizard.space/assets/og-image.jpg" />
+<meta property="og:image" content="https://sillywizard.space/assets/og-image.jpg?v=f651b8723c" />
 <meta property="og:image:type" content="image/jpeg" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="A point-cloud bust wearing a wizard hat, standing in the dark." />
+<meta property="og:image:alt" content="Most of what I build is invisible. Beside the words, a patchwork figure in a blue wizard hat, drawn in dots." />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="SILLYWIZARD // Tanmay Anand" />
-<meta name="twitter:description" content="Backend and systems engineer. Most of what I build is invisible." />
-<meta name="twitter:image" content="https://sillywizard.space/assets/og-image.jpg" />
+<meta name="twitter:description" content="Most of what I build is invisible. The rest is here: Praxis Chess, Carta, Forte and more." />
+<meta name="twitter:image" content="https://sillywizard.space/assets/og-image.jpg?v=f651b8723c" />
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="preload" href="assets/fonts/redaction.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="assets/fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin />
 
 <link rel="stylesheet" href="css/base.css" />
 <link rel="stylesheet" href="css/site.css" />
@@ -57,56 +56,39 @@
      are render-blocking, so the answer is already available here. The
      fallback keeps the page usable if base.css ever fails to load. */
   var narrow = (getComputedStyle(d).getPropertyValue('--build').trim() === 'mobile')
-            || (window.matchMedia && window.matchMedia('(max-width:760px)').matches);
+            || (window.matchMedia && window.matchMedia('(max-width:760px), (max-width:1100px) and (max-aspect-ratio:11/10)').matches);
   var isMobile = narrow && !/[?&]desktop(&|=|$)/.test(location.search);
-  if (isMobile) d.className += ' is-mobile';
-  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches;
-  if (!isMobile && !reduced && !/[?&]skip(&|=|$)/.test(location.search)) d.className += ' is-loading';
+  if (isMobile) d.className += ' is-mobile m-wait';   // m-wait: css/mobile.css
 })();
 </script>
 </head>
 <body>
+<noscript>
+  <style>.stage,.hud,.bar,.sub,.tear,.bgw,.who,.m-read,.m-bust{ display:none } .noscript{ padding:12vh 24px; font-size:20px } .noscript a{ text-decoration:underline }</style>
+  <div class="noscript"><p>Most of what I build is invisible, and this page needs JavaScript to show the rest.</p>
+  <p><a href="work.html">Every project, on one plain page</a></p></div>
+</noscript>
 
 <div class="grain" aria-hidden="true"></div>
 
-<!-- ================================ LOADER ============================== -->
-<div class="loader" data-loader aria-hidden="true">
-  <div class="loader__mark anim-line" style="--i:0">SILLYWIZARD</div>
-
-  <div class="loader__block loader__col1">
-    <p class="anim-line" style="--i:1">substrate</p>
-    <p class="anim-line" style="--i:2">cold</p>
-    <p class="anim-line" style="--i:3">***</p>
-  </div>
-
-  <div class="loader__block loader__col2">
-    <p class="anim-line" style="--i:4">allocating lattice</p>
-    <p class="anim-line" style="--i:5">seeding 40960 points</p>
-    <p class="anim-line" style="--i:6">deriving normals</p>
-    <p class="anim-line" style="--i:7">no colour data found</p>
-    <p class="anim-line" style="--i:8">proceeding anyway</p>
-    <p class="anim-line" style="--i:9">***</p>
-  </div>
-
-  <div class="loader__block loader__col3">
-    <p class="anim-line" style="--i:10">observer present</p>
-    <p class="anim-line" style="--i:11">substrate aware of observer</p>
-    <p class="anim-line" style="--i:12">this is expected</p>
-  </div>
-
-  <p class="loader__pct anim-line" style="--i:13" data-loader-pct>0</p>
-  <p class="loader__foot anim-line" style="--i:14">do not adjust the instruments</p>
-  <div class="loader__line" data-loader-line></div>
-  <div class="loader__flood"></div>
-</div>
-
 <a class="skip" href="#copy">Skip to content</a>
+
+<!-- WHOSE SITE THIS IS, in the corner of every screen, and how to reach him
+     (js/contact.js). The ending has the same three, larger. -->
+<nav class="who" aria-label="Contact">
+  <button class="who__name" type="button" aria-expanded="false" aria-controls="whoLinks">Tanmay Anand</button>
+  <div class="who__links" id="whoLinks">
+    <a class="who__mail" href="mailto:tanmayanand2002@gmail.com"><span class="px" data-label="Send an email"><span>Send an email</span></span></a>
+    <a class="who__git" href="https://github.com/Tanmay-Anand" target="_blank" rel="noopener"><span class="px" data-label="GitHub"><span>GitHub</span></span></a>
+    <a class="who__in" href="https://www.linkedin.com/in/tanmay-anand-8441931a0/" target="_blank" rel="noopener"><span class="px" data-label="LinkedIn"><span>LinkedIn</span></span></a>
+  </div>
+</nav>
 
 <!-- Phone build only (css/mobile.css hides both above 760px). The bust is
      the same construction as the desktop subject, rendered once at build
      time by tools/make-og.py. -->
 <div class="m-read" aria-hidden="true">
-  <span>TANMAY ANAND <span class="dim">//</span> <b data-m-phase>BUILD</b></span>
+  <span><i class="m-read__gap">Tanmay Anand</i> <b data-m-phase>BUILD</b></span>
 </div>
 <!-- A DIV, NOT AN IMG, and the src lives in css/mobile.css.
 
@@ -122,7 +104,7 @@
   <!-- The page had no h1 at all: every heading was an h2 inside a phase.
        One visually-hidden h1 gives the document a title in the outline
        without putting a second piece of display type on the screen. -->
-  <h1 class="vh">SILLYWIZARD: Tanmay Anand, software engineer</h1>
+  <h1 class="vh">Tanmay Anand, SILLYWIZARD</h1>
 
   <!-- The ground, then the subject on top of it. Order is load-bearing:
        see js/tear.js. -->
@@ -137,36 +119,18 @@
        template: 02 whole and quiet, 03 cut into pieces, 04 too big for the
        screen. -->
   <div class="bgw" aria-hidden="true">
-    <p class="bgw__word bgw__word--backend" data-phase="1">BACKEND</p>
-    <p class="bgw__word bgw__word--systems" data-phase="2"><span data-t="SYS">SYS</span><span data-t="TEMS">TEMS</span></p>
-    <p class="bgw__word bgw__word--without" data-phase="3">WITHOUT<br />ME</p>
+    <p class="bgw__word bgw__word--backend" data-phase="3">BACKEND</p>
+    <template data-parked="systems">
+    <p class="bgw__word bgw__word--systems" data-phase="4"><span data-t="SYS">SYS</span><span data-t="TEMS">TEMS</span></p>
+    </template>
+    <p class="bgw__word bgw__word--without" data-phase="2">WITHOUT<br />ME</p>
   </div>
   <div class="sub"><canvas id="substrate"></canvas></div>
 
   <!-- ========================== INSTRUMENT PANEL ======================== -->
   <div class="hud" aria-hidden="true">
-
-    <div class="hud__map">
-      <div class="hud__mapbox">
-        <span class="hud__corner hud__corner--tl"></span>
-        <span class="hud__corner hud__corner--tr"></span>
-        <span class="hud__corner hud__corner--bl"></span>
-        <span class="hud__corner hud__corner--br"></span>
-        <canvas class="hud__mini" id="hudMini" width="150" height="150"></canvas>
-        <span class="hud__dot" data-hud-dot></span>
-      </div>
-    </div>
-
-    <div class="hud__read">
-      <div class="hud__row"><span>phase</span><b data-hud-phase>BUILD</b></div>
-    </div>
-
-    <p class="hud__edge hud__edge--l">TANMAY ANAND</p>
-
     <div class="hud__prog">
-      <span class="hud__progn" data-hud-progn>000</span>
       <div class="hud__progbar"><i data-hud-progbar></i></div>
-      <span class="hud__progn">100</span>
     </div>
   </div>
 
@@ -180,45 +144,298 @@
   <div class="stage" id="stage" tabindex="-1">
     <div class="track" id="track">
 
-      <!-- 01 · THE VOID ------------------------------------------------
+      <!-- 01 · BUILD ------------------------------------------------
            Almost nothing. One statement, one cropped numeral, the subject.
            It exists to set a silence the next four screens break. -->
       <section class="pane pane--void" data-phase="0" id="copy" aria-label="Phase 01, Build">
-        <!-- Every later section opens on a line like this; the first had none,
-             so the only visible name on the site was the dim label on the rail. -->
-        <p class="lede__idx void__idx">TANMAY ANAND <span class="dim">//</span> BACKEND &amp; SYSTEMS ENGINEER</p>
-        <h2 class="void__say">Most of what<br />I build is<br />invisible.</h2>
+        <!-- The last word breaks into dots: the display face has cuts that do. -->
+        <h2 class="void__say">Most of what<br />I build <span class="g35">is</span><br /><span class="g50">invisible.</span></h2>
+        <p class="void__role">Building software that solves real problems.</p>
+        <!-- js/marks.js fills this from the projects further down. -->
+        <div class="marks" data-marks role="group" aria-label="Projects"></div>
       </section>
 
-      <!-- 02 · BACKEND -----------------------------------------------------
+      <!-- 02 · OPEN SOURCE ------------------------------------------------
+           The composition comes apart with the material — but coming apart
+           still has to be COMPOSED. Positions are surveyed against the
+           chrome's dead zones (the map, the readout, the two vertical edge
+           labels, the log and the progress bar all own fixed real estate),
+           because "scattered" and "landing on top of the instruments" look
+           identical in a screenshot and only one of them is the design. -->
+      <section class="pane pane--dispersal" data-phase="1" data-ground="paper" data-hold="2" aria-label="Phase 02, Open source">
+
+        <!-- The anchor. Every other phase has one display-size element to
+             enter on; without it this screen was 10px type wall to wall and
+             the eye had nowhere to land first. -->
+        <div class="lede disp__anchor">
+          <h2 class="lede__say">Not everything<br />starts as a brief.</h2>
+          <p class="lede__desc">Some ideas are worth<br />building just to find out.</p>
+          <p class="lede__more">Side projects, tools, interactive builds,<br />
+            and unfinished ideas.</p>
+          <p class="lede__more lede__more--ink">Some become <span class="g0">products</span>.<br />
+            Some become <span class="g35">lessons</span>.<br />
+            Some stay <span class="g50">experiments</span>.</p>
+        </div>
+
+        <!-- THE REVEAL. js/reveal.js builds two layers in here and opens a
+             project over the particle field when its card or slot is hovered
+             or focused. aria-hidden: it is a visual duplicate of the card,
+             which already carries the name, the sentence and the link.
+
+             Each project's extra content lives in its own <template>:
+             .rv__shots holds 2-4 .rv__shot frames, each an <img>. The shots
+             in assets/shots/ are captures of the real applications running,
+             taken against stand-in data rather than anything personal -
+             see assets/shots/README.md. A project with no running interface
+             to capture (a design document, an unfinished toolchain) carries
+             its description alone rather than a placeholder frame. -->
+        <div class="reveal-host" data-reveal-host aria-hidden="true"></div>
+
+        <!-- THE PROJECTS, once. A phone shows these as cards and opens one on tap
+             (js/reveal.js); a wide screen shows the names as a list and the
+             frames in each <template> as plates (js/lookbook.js). -->
+        <div class="disp__feat">
+          <article class="pcard" data-reveal tabindex="0">
+            <img class="pcard__mark" src="assets/marks/praxis.webp?v=c079c290a0" width="82" height="75"
+                 alt="" loading="lazy" decoding="async">
+            <b>Praxis Chess <i class="ver">v1.6.0</i></b>
+            <small class="kind">Web and Windows app</small>
+            <span>Reads finished chess games, names the recurring weakness, drills it back.</span>
+            <a href="https://praxis-chess.github.io/" target="_blank" rel="noopener"><span class="px" data-label="View project"><span>View project</span></span></a>
+            <template>
+            <div class="rv__shots">
+              <div class="rv__shot"><img src="assets/shots/praxis-report.webp?v=453a7667d5" width="1920" height="1200"
+                   loading="lazy" decoding="async" alt="Game analysis: the win-chance graph, the full move list, and every flagged move with the engine's better move beside it."></div>
+              <div class="rv__shot"><img src="assets/shots/praxis-today.webp?v=2cae063bce" width="1664" height="1248"
+                   loading="lazy" decoding="async" alt="Today: the day's focus with the evidence behind it, the position it came from, and the drill deck counters."></div>
+            </div>
+            </template>
+          </article>
+          <article class="pcard" data-reveal tabindex="0">
+            <img class="pcard__mark" data-ink src="assets/marks/carta.webp?v=31f7bc61d5" width="102" height="96"
+                 alt="" loading="lazy" decoding="async">
+            <b>Carta <i class="ver">v1.0.0</i></b>
+            <small class="kind">Command line, desktop and Android</small>
+            <span>A network survey tool that documents every device, with the evidence.</span>
+            <a href="https://github.com/Tanmay-Anand/Carta" target="_blank" rel="noopener"><span class="px" data-label="View project"><span>View project</span></span></a>
+            <template>
+            <!-- Two builds of one thing, side by side and named. Both frames are
+                 the same box with the capture sitting inside it, so a 16:10
+                 desktop shot and a 9:19.5 phone one read as a pair instead of
+                 as one frame gone wrong. -->
+            <div class="rv__shots">
+              <figure class="rv__pane">
+                <figcaption class="rv__cap">Desktop app</figcaption>
+                <div class="rv__shot rv__shot--fit"><img src="assets/shots/carta-desktop.webp?v=19bacef3af" width="1400" height="867"
+                     loading="lazy" decoding="async" alt="Carta Desktop: the survey map with one device selected, and the evidence for every claim about it beside the map."></div>
+              </figure>
+              <figure class="rv__pane">
+                <figcaption class="rv__cap">Android app</figcaption>
+                <div class="rv__shot rv__shot--fit"><img src="assets/shots/carta-android.webp?v=91db26b4fe" width="540" height="1200"
+                     loading="lazy" decoding="async" alt="The same survey in the Android app, with a device selected."></div>
+              </figure>
+            </div>
+            <a class="rv__link" href="https://github.com/Tanmay-Anand/Carta/releases/latest" target="_blank" rel="noopener"><span class="px" data-label="Download"><span>Download</span></span></a>
+            </template>
+          </article>
+          <article class="pcard" data-reveal tabindex="0">
+            <img class="pcard__mark" data-ink src="assets/marks/redkeep.webp?v=b8ab0af727" width="89" height="96"
+                 alt="" loading="lazy" decoding="async">
+            <b>Redkeep</b>
+            <small class="kind">Local control panel and Docker lab</small>
+            <span>Self-hosted VAPT in an isolated lab.</span>
+            <a href="https://github.com/Tanmay-Anand/Redkeep" target="_blank" rel="noopener"><span class="px" data-label="View project"><span>View project</span></span></a>
+            <template>
+            <div class="rv__shots">
+              <div class="rv__shot rv__shot--top"><img src="assets/shots/redkeep-dashboard.webp?v=e92a7a5503" width="1280" height="1530"
+                   loading="lazy" decoding="async" alt="The launcher: bring the isolated lab up, choose a scope and run a scan, with findings by severity and past reports beside it."></div>
+              <div class="rv__shot rv__shot--top"><img src="assets/shots/redkeep-report.webp?v=87727b3f10" width="1120" height="860"
+                   loading="lazy" decoding="async" alt="A generated report: findings from several scanners in one table, each with its severity, tool and CWE reference."></div>
+            </div>
+            </template>
+          </article>
+          <article class="pcard" data-reveal tabindex="0">
+            <img class="pcard__mark" src="assets/marks/forte.webp?v=6980b8eb67" width="81" height="96"
+                 alt="" loading="lazy" decoding="async">
+            <b>Forte <i class="ver">v1.3.0</i></b>
+            <small class="kind">Android app</small>
+            <span>A workout tracker. Used every day, except weekends.</span>
+            <a href="https://github.com/Tanmay-Anand/Forte" target="_blank" rel="noopener"><span class="px" data-label="View project"><span>View project</span></span></a>
+            <template>
+            <div class="rv__shots">
+              <div class="rv__shot rv__shot--tall"><img src="assets/shots/forte-progress.webp?v=ddfe7108c3" width="640" height="1422"
+                   loading="lazy" decoding="async" alt="Progress: one lift's working weight climbing across eight weeks."></div>
+              <div class="rv__shot rv__shot--tall"><img src="assets/shots/forte-active.webp?v=29b3410d7a" width="640" height="1422"
+                   loading="lazy" decoding="async" alt="A workout in progress: two sets logged, the rest clock counting up, and the next set already filled in from last time."></div>
+            </div>
+            </template>
+          </article>
+          <article class="pcard" data-reveal tabindex="0">
+            <img class="pcard__mark" data-ink src="assets/marks/sheaf.webp?v=6834a4bf3c" width="104" height="96"
+                 alt="" loading="lazy" decoding="async">
+            <b>Sheaf</b>
+            <small class="kind">Excel add-in</small>
+            <span>Asks a spreadsheet a question in English. The model plans; it never touches a cell.</span>
+            <a href="https://github.com/Tanmay-Anand/Sheaf" target="_blank" rel="noopener"><span class="px" data-label="View project"><span>View project</span></span></a>
+            <template>
+            <div class="rv__shots">
+              <div class="rv__shot"><img src="assets/shots/sheaf-plan.webp?v=3486a3bb0f" width="1600" height="1001"
+                   loading="lazy" decoding="async" alt="The task pane: a question answered with a typed plan you can read before it runs."></div>
+              <div class="rv__shot"><img src="assets/shots/sheaf-ask.webp?v=d849c36ba9" width="1600" height="1001"
+                   loading="lazy" decoding="async" alt="The task pane before a question is planned."></div>
+            </div>
+            </template>
+          </article>
+          <article class="pcard" data-reveal tabindex="0">
+            <img class="pcard__mark" src="assets/marks/vantix.webp?v=c7176f8731" width="185" height="96"
+                 alt="" loading="lazy" decoding="async">
+            <b>Vantix</b>
+            <small class="kind">Command line and Maven plugin</small>
+            <span>One schema file becomes the entities and the repositories.</span>
+            <a href="https://github.com/Tanmay-Anand/Vantix" target="_blank" rel="noopener"><span class="px" data-label="View project"><span>View project</span></span></a>
+            <template>
+              <p class="rv__desc">One schema file for a Spring Boot app: the entities and
+                the repositories are generated from it, on every build.</p>
+            <!-- A toolchain, not a screen: it runs in a terminal and a Maven build,
+                 so the mark stands in for a screenshot. -->
+            <div class="rv__shots">
+              <div class="rv__shot rv__shot--mark"><img src="assets/shots/vantix-logo.webp?v=14489a3a08" width="1200" height="456"
+                   loading="lazy" decoding="async" alt="The Vantix wordmark."></div>
+            </div>
+            </template>
+          </article>
+          <article class="pcard" data-reveal tabindex="0">
+            <img class="pcard__mark" src="assets/marks/goblinkit.webp?v=42543a6a69" width="161" height="96"
+                 alt="" loading="lazy" decoding="async">
+            <b>GoblinKit</b>
+            <small class="kind">Local web app</small>
+            <span>Repetitive work drawn on a canvas instead of written as a script.</span>
+            <a href="https://github.com/Tanmay-Anand/GoblinKit" target="_blank" rel="noopener"><span class="px" data-label="View project"><span>View project</span></span></a>
+            <template>
+              <p class="rv__desc">Boxes on a canvas instead of a script: it runs the job and
+                keeps a note of every step.</p>
+            <div class="rv__shots">
+              <div class="rv__shot rv__shot--top"><img src="assets/shots/goblinkit-canvas.webp?v=f14537d8f3" width="1600" height="1573"
+                   loading="lazy" decoding="async" alt="The editor: an order-triage workflow drawn as boxes and arrows, with a branch, a loop and a merge."></div>
+            </div>
+            </template>
+          </article>
+        </div>
+        <div class="book" data-book aria-hidden="true"></div>
+      </section>
+
+      <!-- 03 · AUTOMATION --------------------------------------------------
+           The two word columns that flanked the subject are gone: every word
+           in them is in the supporting line now, as a sentence someone can
+           read rather than a list they have to assemble. -->
+      <section class="pane pane--field" data-phase="2" data-ground="paper" aria-label="Phase 03, Automation">
+        <div class="lede field__mid">
+          <h2 class="lede__say">Work that<br />runs without<br />me.</h2>
+          <p class="lede__desc">Repeated work<br />becomes a system.</p>
+          <p class="lede__more">Scheduled jobs, data pipelines, internal tools, <span class="nb">AI-assisted</span>
+            workflows, retries, and observability.</p>
+          <p class="lede__more lede__more--ink">The goal is simple.<br />
+            Remove the repetition.</p>
+        </div>
+
+        <!-- THREE OUTPUTS OF ONE SYSTEM. Each callout is fed by a route: a
+             walk along real edges of the globe, origin first, drawn by
+             js/annot.js and bent out to the callout's name. Top to bottom on
+             the screen matches top to bottom in the structure, so the three
+             paths divide it into three regions and never cross.
+
+             Each seed is a node centre from the globe's own graph
+             (window.SUBSTRATE.graph(3)), and consecutive seeds are joined by
+             an edge the globe draws: nodes 9-6-11-8-21, 32-24-37-29-34 and
+             43-48-61-58-55. All face the camera, so no path runs across the
+             far side of the sphere.
+
+             Three real projects, ordered by how much of the work happens
+             without anyone present: one watches on a schedule, one is run
+             at a moment and writes everything after it, one runs other
+             people's work. A project with no public repository keeps the
+             .slot marking until it has one - an unfilled link cannot ship
+             by accident. -->
+        <div class="auto">
+          <article class="auto__out" style="--y:15%" data-route="-0.362,1.128,0.150 -0.092,1.220,0.344 0.135,1.114,0.430 0.325,1.115,0.119 0.579,0.931,0.078" data-reveal tabindex="0">
+            <b>Contract Sentinel</b>
+            <span>Watches every API contract and names what it breaks.</span>
+            <a href="https://github.com/Tanmay-Anand/contract-sentinel" target="_blank" rel="noopener"><span class="px" data-label="View project"><span>View project</span></span></a>
+            <template>
+            <div class="rv__shots">
+              <div class="rv__shot"><img src="assets/shots/contractsentinel-overview.webp?v=f21caf0817" width="1920" height="1200"
+                   loading="lazy" decoding="async" alt="Overview of API contracts."></div>
+              <div class="rv__shot"><img src="assets/shots/contractsentinel-drift.webp?v=6cb740cbb6" width="1920" height="1200"
+                   loading="lazy" decoding="async" alt="Tracking drift between versions."></div>
+            </div>
+            </template>
+          </article>
+          <article class="auto__out" style="--y:38%" data-route="0.099,0.711,0.574 0.268,0.855,0.467 0.397,0.613,0.437 0.521,0.768,0.274 0.732,0.660,-0.061" data-reveal tabindex="0">
+            <b>Redkeep</b>
+            <span>One command scans the lab, gathers the findings and writes the report.</span>
+            <a href="https://github.com/Tanmay-Anand/Redkeep" target="_blank" rel="noopener"><span class="px" data-label="View project"><span>View project</span></span></a>
+            <template>
+            <div class="rv__shots">
+              <div class="rv__shot rv__shot--top"><img src="assets/shots/redkeep-dashboard.webp?v=e92a7a5503" width="1280" height="1530"
+                   loading="lazy" decoding="async" alt="The launcher: bring the isolated lab up, choose a scope and run a scan, with findings by severity and past reports beside it."></div>
+              <div class="rv__shot rv__shot--top"><img src="assets/shots/redkeep-report.webp?v=87727b3f10" width="1120" height="860"
+                   loading="lazy" decoding="async" alt="A generated report: findings from several scanners in one table, each with its severity, tool and CWE reference."></div>
+            </div>
+            </template>
+          </article>
+          <article class="auto__out" style="--y:66%" data-route="-0.605,0.448,0.310 -0.259,0.399,0.442 -0.062,0.175,0.190 0.185,0.204,0.268 0.422,0.237,0.022" data-reveal tabindex="0">
+            <b>GoblinKit</b>
+            <span>Draws a job as boxes and arrows, runs it, and remembers every step.</span>
+            <a href="https://github.com/Tanmay-Anand/GoblinKit" target="_blank" rel="noopener"><span class="px" data-label="View project"><span>View project</span></span></a>
+            <template>
+              <p class="rv__desc">Drop boxes on a canvas, join them up, and it runs the job:
+                branches, loops, retries, and a note of every step.</p>
+            <div class="rv__shots">
+              <div class="rv__shot rv__shot--top"><img src="assets/shots/goblinkit-canvas.webp?v=f14537d8f3" width="1600" height="1573"
+                   loading="lazy" decoding="async" alt="The editor: an order-triage workflow drawn as boxes and arrows, with a branch, a loop and a merge."></div>
+            </div>
+            </template>
+          </article>
+        </div>
+
+        <div class="reveal-host" data-reveal-host aria-hidden="true"></div>
+        <svg class="annot__lines" data-annot-lines aria-hidden="true"></svg>
+      </section>
+
+      <!-- 04 · BACKEND -----------------------------------------------------
            One statement beside the stack, in the order it is meant to be
            read: what I do, what that means in practice, what it is built
            with. The six leader-line callouts that used to flank the slabs
            said the same things in fragments; this says them once, at a size
            nobody has to lean in for. -->
-      <section class="pane pane--river" data-phase="1" aria-label="Phase 02, Backend">
+      <section class="pane pane--river" data-phase="3" aria-label="Phase 04, Backend">
         <div class="lede river__lede">
-          <p class="lede__idx">02 <span class="dim">//</span> BACKEND</p>
           <h2 class="lede__say">I build systems behind the interface.</h2>
           <p class="lede__desc">Backend services, APIs, and business logic built around real systems.</p>
-          <p class="lede__meta">Java <span class="dim">·</span> Spring Boot <span class="dim">·</span> REST
-            <span class="dim">·</span> Data <span class="dim">·</span> Integration</p>
+          <p class="lede__meta">Java, Spring Boot, REST, data and integration.</p>
         </div>
       </section>
 
-      <!-- 03 · THE LEDGER ----------------------------------------------
+      <!-- 05 · SYSTEMS ----------------------------------------------
            A technical index, not prose. Numbered rows, hairline rules,
            right-aligned status column. Reads as a schematic. -->
       <!-- data-hold: js/scroll.js pins this section for two viewports of scroll
            while its eight questions step (js/flow.js) - about two wheel
            notches each, with nothing else on the page moving. -->
-      <section class="pane pane--ledger" data-phase="2" data-hold="2" aria-label="Phase 03, Systems">
+      <!-- SYSTEMS IS PUT AWAY, NOT DELETED (2027-01-02, asked for). A <template>
+           is inert: nothing in it is laid out, mounted, read out or indexed. To
+           bring it back, take away the three template tags parked as "systems"
+           - this one, its background word, and its button on the bar - and
+           leave what is inside them. Everything that draws it is still here
+           (js/flow.js, js/annot.js, SYSTEMS in js/substrate.js), and its tests
+           still run, on a page with the tags taken away. -->
+      <template data-parked="systems">
+      <section class="pane pane--ledger" data-phase="4" data-hold="2" aria-label="Phase 05, Systems">
 
         <!-- The statement is first in the markup and bottom-left on the
              desktop screen, under the questions - so a screen reader and a
              phone both get the claim before the questions that unpack it. -->
         <div class="lede ledger__lede">
-          <p class="lede__idx">03 <span class="dim">//</span> SYSTEMS</p>
           <h2 class="lede__say">Start with the system.<br />Then write the code.</h2>
           <p class="lede__desc">Understand the problem. Find the constraints.<br />
             Define the boundaries.<br />Decide what should exist.</p>
@@ -262,325 +479,41 @@
 
         <svg class="annot__lines" data-annot-lines aria-hidden="true"></svg>
       </section>
-
-      <!-- 04 · AUTOMATION --------------------------------------------------
-           The two word columns that flanked the subject are gone: every word
-           in them is in the supporting line now, as a sentence someone can
-           read rather than a list they have to assemble. -->
-      <section class="pane pane--field" data-phase="3" aria-label="Phase 04, Automation">
-        <div class="lede field__mid">
-          <p class="lede__idx">04 <span class="dim">//</span> AUTOMATION</p>
-          <h2 class="lede__say">WORK THAT<br />RUNS WITHOUT<br />ME.</h2>
-          <p class="lede__desc">Repeated work<br />becomes a system.</p>
-          <p class="lede__more">Scheduled jobs, data pipelines, internal tools, <span class="nb">AI-assisted</span>
-            workflows, retries, and observability.</p>
-          <p class="lede__more lede__more--ink">The goal is simple.<br />
-            Remove the repetition.</p>
-        </div>
-
-        <!-- THREE OUTPUTS OF ONE SYSTEM. Each callout is fed by a route: a
-             walk along real edges of the globe, origin first, drawn by
-             js/annot.js and bent out to the callout's name. Top to bottom on
-             the screen matches top to bottom in the structure, so the three
-             paths divide it into three regions and never cross.
-
-             Each seed is a node centre from the globe's own graph
-             (window.SUBSTRATE.graph(3)), and consecutive seeds are joined by
-             an edge the globe draws: nodes 9-6-11-8-21, 32-24-37-29-34 and
-             43-48-61-58-55. All face the camera, so no path runs across the
-             far side of the sphere.
-
-             Three real projects, ordered by how much of the work happens
-             without anyone present: one watches on a schedule, one is run
-             at a moment and writes everything after it, one runs other
-             people's work. A project with no public repository keeps the
-             .slot marking until it has one - an unfilled link cannot ship
-             by accident. -->
-        <div class="auto">
-          <article class="auto__out" style="--y:15%" data-route="-0.362,1.128,0.150 -0.092,1.220,0.344 0.135,1.114,0.430 0.325,1.115,0.119 0.579,0.931,0.078" data-reveal tabindex="0">
-            <b>Contract Sentinel</b>
-            <span>Watches every API contract and names what it breaks.</span>
-            <a href="https://github.com/Tanmay-Anand/contract-sentinel" target="_blank" rel="noopener"
-               data-scramble><span data-label>view project</span> <i>&rarr;</i></a>
-            <template>
-            <div class="rv__shots">
-              <div class="rv__shot"><img src="assets/shots/contractsentinel-overview.webp?v=f21caf0817" width="1920" height="1200"
-                   loading="lazy" decoding="async" alt="Overview of API contracts."></div>
-              <div class="rv__shot"><img src="assets/shots/contractsentinel-drift.webp?v=6cb740cbb6" width="1920" height="1200"
-                   loading="lazy" decoding="async" alt="Tracking drift between versions."></div>
-            </div>
-            </template>
-          </article>
-          <article class="auto__out" style="--y:38%" data-route="0.099,0.711,0.574 0.268,0.855,0.467 0.397,0.613,0.437 0.521,0.768,0.274 0.732,0.660,-0.061" data-reveal tabindex="0">
-            <b>Carta</b>
-            <span>Maps a local network and says what it could not see.</span>
-            <a href="https://github.com/Tanmay-Anand/carta" target="_blank" rel="noopener"
-               data-scramble><span data-label>view project</span> <i>&rarr;</i></a>
-            <template>
-            <!-- Two builds of one thing, side by side and named. Both frames are
-                 the same box with the capture sitting inside it, so a 16:10
-                 desktop shot and a 9:19.5 phone one read as a pair instead of
-                 as one frame gone wrong. -->
-            <div class="rv__shots">
-              <figure class="rv__pane">
-                <figcaption class="rv__cap">// desktop</figcaption>
-                <div class="rv__shot rv__shot--fit"><img src="assets/shots/carta-map.webp?v=b10174795f" width="1600" height="1000"
-                     loading="lazy" decoding="async" alt="The survey map on a desktop, with every claim about the selected device shown beside the evidence for it."></div>
-              </figure>
-              <figure class="rv__pane">
-                <figcaption class="rv__cap">// mobile app</figcaption>
-                <div class="rv__shot rv__shot--fit"><img src="assets/shots/carta-app.webp?v=cfa64078b8" width="640" height="1422"
-                     loading="lazy" decoding="async" alt="The same survey in the Android app: the map above, the selected device in a sheet below, and the app's own Compare and Survey buttons."></div>
-              </figure>
-            </div>
-            </template>
-          </article>
-          <article class="auto__out" style="--y:61%" data-route="-0.605,0.448,0.310 -0.259,0.399,0.442 -0.062,0.175,0.190 0.185,0.204,0.268 0.422,0.237,0.022" data-reveal tabindex="0">
-            <b>GoblinKit</b>
-            <span>Draws a job as boxes and arrows, runs it, and remembers every step.</span>
-            <a href="https://github.com/Tanmay-Anand/GoblinKit" target="_blank" rel="noopener"
-               data-scramble><span data-label>view project</span> <i>&rarr;</i></a>
-            <template>
-              <p class="rv__desc">Drop boxes on a canvas, join them up, and it runs the job:
-                branches, loops, retries, and a note of every step.</p>
-            <div class="rv__shots">
-              <div class="rv__shot rv__shot--top"><img src="assets/shots/goblinkit-canvas.webp?v=f14537d8f3" width="1600" height="1573"
-                   loading="lazy" decoding="async" alt="The editor: an order-triage workflow drawn as boxes and arrows, with a branch, a loop and a merge."></div>
-            </div>
-            </template>
-          </article>
-        </div>
-
-        <div class="reveal-host" data-reveal-host aria-hidden="true"></div>
-        <svg class="annot__lines" data-annot-lines aria-hidden="true"></svg>
-      </section>
-
-      <!-- 05 · DISPERSAL ------------------------------------------------
-           The composition comes apart with the material — but coming apart
-           still has to be COMPOSED. Positions are surveyed against the
-           chrome's dead zones (the map, the readout, the two vertical edge
-           labels, the log and the progress bar all own fixed real estate),
-           because "scattered" and "landing on top of the instruments" look
-           identical in a screenshot and only one of them is the design. -->
-      <section class="pane pane--dispersal" data-phase="4" aria-label="Phase 05, Open source">
-
-        <!-- The anchor. Every other phase has one display-size element to
-             enter on; without it this screen was 10px type wall to wall and
-             the eye had nowhere to land first. -->
-        <div class="lede disp__anchor">
-          <p class="lede__idx">05 <span class="dim">//</span> OPEN SOURCE</p>
-          <h2 class="lede__say">Not everything<br />starts as a brief.</h2>
-          <p class="lede__desc">Some ideas are worth<br />building just to find out.</p>
-          <p class="lede__more">Side projects, tools, interactive builds,<br />
-            and unfinished ideas.</p>
-          <p class="lede__more lede__more--ink">Some become <span class="hot">products</span>.<br />
-            Some become <span class="hot">lessons</span>.<br />
-            Some stay <span class="hot">experiments</span>.</p>
-        </div>
-
-        <!-- Texture, not information — which is why it is mirrored and why
-             that costs nothing. The reference reverses whole clusters where
-             legibility was never the point; reversing a word someone is
-             meant to READ is just a gimmick. -->
-        <p class="frag frag--echo" aria-hidden="true">open source</p>
-
-        <!-- THE REVEAL. js/reveal.js builds two layers in here and opens a
-             project over the particle field when its card or slot is hovered
-             or focused. aria-hidden: it is a visual duplicate of the card,
-             which already carries the name, the sentence and the link.
-
-             Each project's extra content lives in its own <template>:
-             .rv__shots holds 2-4 .rv__shot frames, each an <img>. The shots
-             in assets/shots/ are captures of the real applications running,
-             taken against stand-in data rather than anything personal -
-             see assets/shots/README.md. A project with no running interface
-             to capture (a design document, an unfinished toolchain) carries
-             its description alone rather than a placeholder frame. -->
-        <div class="reveal-host" data-reveal-host aria-hidden="true"></div>
-
-        <!-- SIX PROJECTS, SIX IDENTICAL CARDS: three down the right gutter,
-             three along the bottom band. Name, one sentence, a way in — and
-             nothing else. The index numbers went: they ranked projects the
-             visitor has no reason to read in order, and they were the first
-             thing the eye hit in each card.
-
-             They were briefly one scrolling column, which was worse in two
-             ways at once. A card sliced by the window's edge reads as a
-             rendering fault rather than as a hint that the list continues;
-             and hovering a card already opens its panel, so a column that
-             ALSO tracked the pointer meant the card under the cursor kept
-             changing while the panel flickered between projects. Two
-             behaviours competing for one gesture. Two bands of three need no
-             gesture at all. -->
-        <div class="disp__feat">
-          <article class="pcard" data-reveal tabindex="0">
-            <img class="pcard__mark" src="assets/marks/praxis.webp?v=c079c290a0" width="82" height="75"
-                 alt="" loading="lazy" decoding="async">
-            <b>Praxis Chess</b>
-            <span>Reads finished chess games, names the recurring weakness, drills it back.</span>
-            <a href="https://praxis-chess.github.io/" target="_blank" rel="noopener"
-               data-scramble><span data-label>view project</span> <i>&rarr;</i></a>
-            <template>
-            <div class="rv__shots">
-              <div class="rv__shot"><img src="assets/shots/praxis-report.webp?v=453a7667d5" width="1920" height="1200"
-                   loading="lazy" decoding="async" alt="Game analysis: the win-chance graph, the full move list, and every flagged move with the engine's better move beside it."></div>
-              <div class="rv__shot"><img src="assets/shots/praxis-today.webp?v=2cae063bce" width="1664" height="1248"
-                   loading="lazy" decoding="async" alt="Today: the day's focus with the evidence behind it, the position it came from, and the drill deck counters."></div>
-            </div>
-            </template>
-          </article>
-          <article class="pcard" data-reveal tabindex="0">
-            <img class="pcard__mark" src="assets/marks/redkeep.webp?v=b8ab0af727" width="89" height="96"
-                 alt="" loading="lazy" decoding="async">
-            <b>Redkeep</b>
-            <span>Self-hosted VAPT in an isolated lab.</span>
-            <a href="https://github.com/Tanmay-Anand/Redkeep" target="_blank" rel="noopener"
-               data-scramble><span data-label>view project</span> <i>&rarr;</i></a>
-            <template>
-            <div class="rv__shots">
-              <div class="rv__shot rv__shot--top"><img src="assets/shots/redkeep-dashboard.webp?v=e92a7a5503" width="1280" height="1530"
-                   loading="lazy" decoding="async" alt="The launcher: bring the isolated lab up, choose a scope and run a scan, with findings by severity and past reports beside it."></div>
-              <div class="rv__shot rv__shot--top"><img src="assets/shots/redkeep-report.webp?v=87727b3f10" width="1120" height="860"
-                   loading="lazy" decoding="async" alt="A generated report: findings from several scanners in one table, each with its severity, tool and CWE reference."></div>
-            </div>
-            </template>
-          </article>
-          <article class="pcard" data-reveal tabindex="0">
-            <img class="pcard__mark" src="assets/marks/forte.webp?v=0c598633cd" width="96" height="96"
-                 alt="" loading="lazy" decoding="async">
-            <b>Forte</b>
-            <span>A workout tracker. Used every day, except weekends.</span>
-            <a href="https://github.com/Tanmay-Anand/Forte" target="_blank" rel="noopener"
-               data-scramble><span data-label>view project</span> <i>&rarr;</i></a>
-            <template>
-            <div class="rv__shots">
-              <div class="rv__shot rv__shot--tall"><img src="assets/shots/forte-progress.webp?v=ddfe7108c3" width="640" height="1422"
-                   loading="lazy" decoding="async" alt="Progress: one lift's working weight climbing across eight weeks."></div>
-              <div class="rv__shot rv__shot--tall"><img src="assets/shots/forte-active.webp?v=29b3410d7a" width="640" height="1422"
-                   loading="lazy" decoding="async" alt="A workout in progress: two sets logged, the rest clock counting up, and the next set already filled in from last time."></div>
-            </div>
-            </template>
-          </article>
-          <article class="pcard" data-reveal tabindex="0">
-            <img class="pcard__mark" src="assets/marks/carta.webp?v=31f7bc61d5" width="102" height="96"
-                 alt="" loading="lazy" decoding="async">
-            <b>Carta</b>
-            <span>Maps a local network and says what it could not see.</span>
-            <a href="https://github.com/Tanmay-Anand/Carta" target="_blank" rel="noopener"
-               data-scramble><span data-label>view project</span> <i>&rarr;</i></a>
-            <template>
-            <!-- Two builds of one thing, side by side and named. Both frames are
-                 the same box with the capture sitting inside it, so a 16:10
-                 desktop shot and a 9:19.5 phone one read as a pair instead of
-                 as one frame gone wrong. -->
-            <div class="rv__shots">
-              <figure class="rv__pane">
-                <figcaption class="rv__cap">// desktop</figcaption>
-                <div class="rv__shot rv__shot--fit"><img src="assets/shots/carta-map.webp?v=b10174795f" width="1600" height="1000"
-                     loading="lazy" decoding="async" alt="The survey map on a desktop, with every claim about the selected device shown beside the evidence for it."></div>
-              </figure>
-              <figure class="rv__pane">
-                <figcaption class="rv__cap">// mobile app</figcaption>
-                <div class="rv__shot rv__shot--fit"><img src="assets/shots/carta-app.webp?v=cfa64078b8" width="640" height="1422"
-                     loading="lazy" decoding="async" alt="The same survey in the Android app: the map above, the selected device in a sheet below, and the app's own Compare and Survey buttons."></div>
-              </figure>
-            </div>
-            </template>
-          </article>
-        </div>
-
-        <!-- The other three, along the bottom band — the only strip on this
-             screen with no chrome in it. Same card, same size, same weight:
-             the split here is where they sit, not how much they count. -->
-        <div class="disp__slots">
-          <article class="pcard" data-reveal tabindex="0">
-            <img class="pcard__mark" src="assets/marks/sheaf.webp?v=6834a4bf3c" width="104" height="96"
-                 alt="" loading="lazy" decoding="async">
-            <b>Sheaf</b>
-            <span>Asks a spreadsheet a question in English. The model plans; it never touches a cell.</span>
-            <a href="https://github.com/Tanmay-Anand/Sheaf" target="_blank" rel="noopener"
-               data-scramble><span data-label>view project</span> <i>&rarr;</i></a>
-            <template>
-            <div class="rv__shots">
-              <div class="rv__shot"><img src="assets/shots/sheaf-plan.webp?v=3486a3bb0f" width="1600" height="1001"
-                   loading="lazy" decoding="async" alt="The task pane: a question answered with a typed plan you can read before it runs."></div>
-              <div class="rv__shot"><img src="assets/shots/sheaf-ask.webp?v=d849c36ba9" width="1600" height="1001"
-                   loading="lazy" decoding="async" alt="The task pane before a question is planned."></div>
-            </div>
-            </template>
-          </article>
-          <article class="pcard" data-reveal tabindex="0">
-            <img class="pcard__mark" src="assets/marks/vantix.webp?v=c7176f8731" width="185" height="96"
-                 alt="" loading="lazy" decoding="async">
-            <b>Vantix</b>
-            <span>One schema file becomes the entities, the migrations and the queries.</span>
-            <a href="https://github.com/Tanmay-Anand/Vantix" target="_blank" rel="noopener"
-               data-scramble><span data-label>view project</span> <i>&rarr;</i></a>
-            <template>
-              <p class="rv__desc">One schema file for a Spring Boot app: the entities, the
-                migrations and the queries are generated from it.</p>
-            <!-- A toolchain, not a screen: the CLI and Studio are still scaffolding,
-                 so the mark stands in rather than a screenshot of a usage message. -->
-            <div class="rv__shots">
-              <div class="rv__shot rv__shot--mark"><img src="assets/shots/vantix-logo.webp?v=14489a3a08" width="1200" height="456"
-                   loading="lazy" decoding="async" alt="The Vantix wordmark."></div>
-            </div>
-            </template>
-          </article>
-          <article class="pcard" data-reveal tabindex="0">
-            <img class="pcard__mark" src="assets/marks/goblinkit.webp?v=42543a6a69" width="161" height="96"
-                 alt="" loading="lazy" decoding="async">
-            <b>GoblinKit</b>
-            <span>Repetitive work drawn on a canvas instead of written as a script.</span>
-            <a href="https://github.com/Tanmay-Anand/GoblinKit" target="_blank" rel="noopener"
-               data-scramble><span data-label>view project</span> <i>&rarr;</i></a>
-            <template>
-              <p class="rv__desc">Boxes on a canvas instead of a script: it runs the job and
-                keeps a note of every step.</p>
-            <div class="rv__shots">
-              <div class="rv__shot rv__shot--top"><img src="assets/shots/goblinkit-canvas.webp?v=f14537d8f3" width="1600" height="1573"
-                   loading="lazy" decoding="async" alt="The editor: an order-triage workflow drawn as boxes and arrows, with a branch, a loop and a merge."></div>
-            </div>
-            </template>
-          </article>
-        </div>
-      </section>
+      </template>
 
     </div>
   </div>
 
   <!-- =============================== FOOTER ============================= -->
   <div class="ftr" id="ftr">
-    <h2 class="ftr__title"><span>OBSERVATION</span><span>CONCLUDED</span></h2>
-    <!-- A RECTANGLE, AND NOTHING ELSE INSIDE IT. It carried a filled
-         black band with a red lens ellipse cut through it; that was one
-         decorative object too many next to type this size, and the links
-         were competing with a shape instead of sitting in a frame. -->
+    <h2 class="ftr__title"><span>Got something</span><span>worth building?</span></h2>
     <div class="ftr__band">
       <nav class="ftr__nav" aria-label="Contact">
-        <a href="https://github.com/Tanmay-Anand" target="_blank" rel="noopener" data-scramble><span data-label>github</span> <i>+</i></a>
-        <a href="https://www.linkedin.com/in/tanmay-anand-8441931a0/" target="_blank" rel="noopener" data-scramble><span data-label>linkedin</span> <i>+</i></a>
-        <a href="https://medium.com/@tanmayanand2002_63440" target="_blank" rel="noopener" data-scramble><span data-label>medium</span> <i>+</i></a>
-        <a href="mailto:tanmayanand2002@gmail.com" data-scramble><span data-label>email</span> <i>+</i></a>
+        <a class="ftr__mail" href="mailto:tanmayanand2002@gmail.com"><span class="px" data-label="Send an email"><span>Send an email</span></span></a>
+        <a href="https://github.com/Tanmay-Anand" target="_blank" rel="noopener"><span class="px" data-label="GitHub"><span>GitHub</span></span></a>
+        <a href="https://www.linkedin.com/in/tanmay-anand-8441931a0/" target="_blank" rel="noopener"><span class="px" data-label="LinkedIn"><span>LinkedIn</span></span></a>
+        <a href="https://medium.com/@tanmayanand2002_63440" target="_blank" rel="noopener"><span class="px" data-label="Medium"><span>Medium</span></span></a>
       </nav>
     </div>
-    <p class="ftr__foot">TANMAY ANAND <span class="dim">//</span> SILLYWIZARD</p>
+    <p class="ftr__foot">Tanmay Anand, SILLYWIZARD</p>
   </div>
 
   <!-- ================================= BAR ============================== -->
   <footer class="bar">
     <div class="bar__left">
-      <button class="bar__btn" type="button" data-goto="0" data-scramble><span data-label>build</span> <i>+</i></button>
-      <button class="bar__btn" type="button" data-goto="1" data-scramble><span data-label>backend</span> <i>+</i></button>
-      <button class="bar__btn" type="button" data-goto="2" data-scramble><span data-label>systems</span> <i>+</i></button>
-      <button class="bar__btn" type="button" data-goto="3" data-scramble><span data-label>automation</span> <i>+</i></button>
-      <button class="bar__btn" type="button" data-goto="4" data-scramble><span data-label>open source</span> <i>+</i></button>
+      <button class="bar__btn" type="button" data-goto="0"><span data-label>Build</span></button>
+      <button class="bar__btn" type="button" data-goto="1"><span data-label>Open source</span></button>
+      <button class="bar__btn" type="button" data-goto="2"><span data-label>Automation</span></button>
+      <button class="bar__btn" type="button" data-goto="3"><span data-label>Backend</span></button>
+      <template data-parked="systems">
+      <button class="bar__btn" type="button" data-goto="4"><span data-label>Systems</span></button>
+      </template>
     </div>
     <!-- aria-label CONTAINS the visible words, so "click open my git profile"
          still works for voice control, and names the destination as well. -->
     <a class="bar__git" href="https://github.com/Tanmay-Anand" target="_blank" rel="noopener"
-       aria-label="Open my GitHub profile" data-scramble>
-      <span data-label>github</span> <i>+</i>
+       aria-label="Open my GitHub profile">
+      <span data-label>GitHub</span>
     </a>
   </footer>
 
@@ -597,17 +530,13 @@
 
      Order still matters and none of these are modules, so they are inserted
      with async=false, which keeps insertion order as execution order.
-     boot.js goes last and already copes with arriving after DOMContentLoaded.
-
-     KEEP hud.js ON BOTH. It registers 'chrome' as well as 'hud', and the
-     phone mounts 'chrome' for the bottom bar. Dropping it here because the
-     name looks desktop-only takes the bar and the clock with it. -->
+     boot.js goes last and already copes with arriving after DOMContentLoaded. -->
 <script>
 (function () {
   var mobile = document.documentElement.classList.contains('is-mobile');
-  var list = ['lifecycle', 'isolate', 'dormancy', 'hud', 'a11y', 'fps']
+  var list = ['lifecycle', 'isolate', 'dormancy', 'a11y', 'links', 'contact', 'marks', 'fps']
     .concat(mobile ? ['reveal', 'phonemath', 'mobile', 'mpager']
-                   : ['tearfn', 'face', 'substrate', 'tear', 'scroll', 'flow', 'annot', 'reveal', 'loader'])
+                   : ['hud', 'tearfn', 'face', 'opening', 'sway', 'substrate', 'tear', 'scroll', 'flow', 'annot', 'outage', 'reveal', 'lookbook'])
     .concat(['boot']);
   for (var i = 0; i < list.length; i++) {
     var s = document.createElement('script');

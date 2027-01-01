@@ -26,8 +26,8 @@ real network, a real training log or a real workbook on a public page.
 |---|---|---|---|
 | `contractsentinel-overview.webp` | ContractSentinel | Service overview: contract health per service, worst first, with live traces and latency | five invented services, served to the page by intercepting its API calls |
 | `contractsentinel-drift.webp` | ContractSentinel | Contract changes, each with severity and the callers it affects | same |
-| `carta-map.webp` | Carta | The desktop survey map with a device selected, every claim shown beside its evidence | a synthetic snapshot file of a fictional `192.168.10.0/24`, the same one the Android capture below shows. **No real network was surveyed** |
-| `carta-app.webp` | Carta | The Android app: the map, the selected device in a sheet below, and the app's own Compare and Survey buttons | the debug build on an emulator, with the same synthetic survey written into the app's private storage; the app was uninstalled afterwards, which took the survey with it |
+| `carta-desktop.webp` | Carta | Carta Desktop v1.0.0: the survey map with a device selected, every claim shown beside its evidence | the Carta repository's own `assets/carta-desktop.webp`: a synthetic survey of a fictional `192.168.10.0/24`. **No real network was surveyed** |
+| `carta-android.webp` | Carta | The Android app v1.0.0: the same survey with a device selected | the Carta repository's own `assets/carta-android-device.webp`, the same synthetic survey |
 | `praxis-report.webp` | Praxis Chess | Game analysis: nine flagged moves with severity, motif, engine best move and a written explanation | the capture set from the Praxis Chess site, taken against its demo library |
 | `praxis-today.webp` | Praxis Chess | Today: the day's focus with its evidence, the deck counters and the streak | same |
 | `forte-progress.webp` | Forte | One lift's working weight climbing across eight weeks | a temporary seed written into a throwaway SQLite database on an emulator |
@@ -42,13 +42,16 @@ real network, a real training log or a real workbook on a public page.
 
 | file | project | what it is |
 |---|---|---|
-| `vantix-logo.webp` | Vantix | The wordmark, from `Vantix/vantix-logo-solid.png`. The CLI and Studio are still scaffolding - `vantix` prints its usage and the Studio boots an empty context - so the mark stands in rather than a screenshot of a help message. It is framed as a mark (`.rv__shot--mark`), never cropped. |
+| `vantix-logo.webp` | Vantix | The wordmark, from `Vantix/vantix-logo-solid.png`. Vantix runs in a terminal and a Maven build and its Studio is not built yet, so the mark stands in for a screenshot. It is framed as a mark (`.rv__shot--mark`), never cropped. |
 
 Gremlin was on the page with no capture and no repository, as a description
 alone. It came off when the section became OPEN SOURCE: it was the one card
 with no public code to point at.
 
 ## When each was taken
+
+Carta's pair was replaced on 2026-12-31 with the captures from its v1.0.0 release
+(taken 2026-11-27), stored at their own sizes.
 
 Carta and Redkeep were re-taken again on 2026-11-13: Carta's phone frame is now the
 real Android app rather than the browser at phone width, and Redkeep's are the

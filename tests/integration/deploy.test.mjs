@@ -33,7 +33,7 @@ describe('.assetsignore', () => {
   it.each([
     'index.html', '404.html', 'robots.txt', 'sitemap.xml', '_headers',
     'css/site.css', 'css/mobile.css', 'js/substrate.js', 'js/phonemath.js',
-    'assets/og-image.jpg', 'assets/bust-mobile.webp', 'assets/ref/face.jpg',
+    'assets/og-image.jpg', 'assets/bust-mobile.webp', 'assets/ref/face.webp',
   ])('still publishes %s', (path) => {
     expect(ignored(path)).toBe(false);
   });

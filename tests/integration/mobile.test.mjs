@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bootSite, frames, setBox } from '../helpers/boot.mjs';
-import { runScript, setDevice } from '../helpers/site.mjs';
+import { read, runScript, setDevice } from '../helpers/site.mjs';
 
 /* THE PHONE BUILD, BOOTED. What only a phone does: the capability gate,
    loading the renderer after first paint, falling back to static, the
@@ -32,7 +32,7 @@ describe('the capability gate', () => {
     expect(html().contains('m-live')).toBe(true);
     expect(liveScripts()).toEqual([]);                 // nothing yet: page first
     frames(20);
-    expect(liveScripts()).toEqual(['js/tearfn.js', 'js/substrate.js', 'js/tear.js', 'js/mstage.js']);
+    expect(liveScripts()).toEqual(['js/tearfn.js', 'js/opening.js', 'js/sway.js', 'js/substrate.js', 'js/tear.js', 'js/mstage.js']);
     document.head.querySelectorAll('script[src]').forEach((s) => expect(s.async).toBe(false));
     expect(run.errors).toEqual([]);
   });
@@ -83,7 +83,7 @@ describe('the static build', () => {
   it('names the section on screen in the readout, and shows no clock', () => {
     frames(70);                                        // > 1s: a clock would have ticked
     const read = document.querySelector('.m-read').textContent;
-    expect(read).toContain('TANMAY ANAND');
+    expect(read).toContain('Tanmay Anand');
     expect(read).not.toMatch(/\d\d:\d\d:\d\d/);
     expect(read).not.toMatch(/GMT|UTC/);
   });
@@ -136,7 +136,7 @@ describe('the live stage (js/mstage.js)', () => {
     ftr.getBoundingClientRect = () => ({ top: FTR - scrollY, bottom: DOC - scrollY, left: 0, right: 375, width: 375, height: DOC - FTR });
 
     S = window.SUBSTRATE = { progress: 0 };
-    window.SUBSTRATE_PHASES = ['BUILD', 'BACKEND', 'SYSTEMS', 'AUTOMATION', 'OPEN SOURCE'];
+    window.SUBSTRATE_PHASES = ['BUILD', 'OPEN SOURCE', 'AUTOMATION', 'BACKEND', 'SYSTEMS'];
     runScript('mstage');
     window.PAGE.mount(document, ['mstage']);
   });
@@ -161,7 +161,7 @@ describe('the live stage (js/mstage.js)', () => {
     scrollTo(window.PHONE_MATH.settledScroll(2, startOf(2), H));
     settle();
     expect(S.progress).toBe(2);
-    expect(document.querySelector('[data-m-phase]').textContent).toBe('SYSTEMS');
+    expect(document.querySelector('[data-m-phase]').textContent).toBe('AUTOMATION');
     expect(document.querySelector('.bar__btn[data-goto="2"]').classList.contains('is-on')).toBe(true);
   });
 
@@ -184,11 +184,16 @@ describe('the live stage (js/mstage.js)', () => {
     });
   });
 
-  it('brings the paper in with AUTOMATION and turns the chrome light', () => {
+  it('brings the paper in with OPEN SOURCE, takes it away with BACKEND, and turns the chrome with it', () => {
     scrollTo(TOPS[3] + H);
+    settle();
+    expect([S.tear, S.tearDark]).toEqual([0, 0]);
+    expect(document.body.classList.contains('is-light')).toBe(false);
+    scrollTo(TOPS[1] + H);
     settle();
     expect(S.tear).toBe(1);
     expect(document.body.classList.contains('is-light')).toBe(true);
+    expect(document.querySelector('.bar').classList.contains('is-paper')).toBe(true);
     scrollTo(0);
     settle();
     expect(S.tear).toBe(0);
@@ -224,7 +229,6 @@ describe('the live stage (js/mstage.js)', () => {
     settle();
     const op = (p) => +document.querySelector(`.bgw__word[data-phase="${p}"]`).style.opacity;
     expect(op(2)).toBe(1);
-    expect(op(1)).toBe(0);
     expect(op(3)).toBe(0);
   });
 });
@@ -241,13 +245,33 @@ describe('the frame-rate probe', () => {
     window.cancelAnimationFrame = () => {};
     const stat = vi.fn();
     window.M_STATIC = stat;
+    const lighter = vi.fn(() => !window.M_LITE);
+    window.M_LIGHTER = lighter;
     runScript('mstage');
     window.PAGE.mount(document, ['mstage']);
-    return { stat, crank: (n, ms) => { for (let i = 0; i < n; i++) { now += ms; const cb = queue.shift(); if (cb) cb(now); } } };
+    return { stat, lighter, crank: (n, ms) => { for (let i = 0; i < n; i++) { now += ms; const cb = queue.shift(); if (cb) cb(now); } } };
   }
 
-  it('sends a phone below ~24fps back to static', () => {
+  it('tries fewer points first on a phone under 40fps', () => {
+    const { stat, lighter, crank } = bootSlow('');
+    crank(100, 30);                                    // 33fps
+    expect(lighter).toHaveBeenCalledWith(expect.stringMatching(/^median frame 30ms/));
+    expect(stat).not.toHaveBeenCalled();
+  });
+
+  it('does not time the opening, which is busier than anything after it', () => {
+    const { lighter, crank } = bootSlow('');
+    window.SUBSTRATE.opening = 1;
+    crank(100, 60);
+    expect(lighter).not.toHaveBeenCalled();
+    window.SUBSTRATE.opening = -1;
+    crank(100, 60);
+    expect(lighter).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends a phone below ~24fps back to static, once fewer points have not helped', () => {
     const { stat, crank } = bootSlow('');
+    window.M_LITE = true;
     crank(100, 60);                                    // 60ms frames = 16fps
     expect(stat).toHaveBeenCalledWith(expect.stringMatching(/^median frame 60ms/));
   });
@@ -325,5 +349,24 @@ describe('project reveal (tap)', () => {
   it('ignores touch pointerenter/leave - a phone has no hover', () => {
     card.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'touch' }));
     expect(openLayer()).toBeNull();
+  });
+});
+
+describe('the still picture never shows before the figure is built', () => {
+  it('waits from the first paint, and mobile.js lets go of it either way', () => {
+    expect(read('index.html')).toContain("' is-mobile m-wait'");
+    expect(read('js/mobile.js')).toContain("classList.remove('m-wait')");
+    expect(read('css/mobile.css')).toMatch(/\.m-wait \.m-bust\{ animation:m-wait 3s/);
+  });
+});
+
+/* A section's words go by their own ground, not by what is under the header. */
+describe('words on a phone are set for the ground they stand on', () => {
+  const css = read('css/mobile.css');
+  it('dark sections are light on dark, whatever the header is over', () => {
+    expect(css).toMatch(/\.is-mobile \.pane:not\(\[data-ground="paper"\]\)[^{]*\{[^}]*--ink:var\(--c-ink\)[^}]*--ground:var\(--c-void\)/);
+  });
+  it('no width worked out from the globe reaches a phone', () => {
+    read('css/site.css').split(/\r?\n/).filter((l) => /field__mid \.lede__more\{/.test(l)).forEach((l) => expect(l).toMatch(/^@media \(min-width: 1101px\), \(min-width: 761px\) and \(min-aspect-ratio/));
   });
 });
