@@ -2,7 +2,7 @@
 
 Personal portfolio site - [sillywizard.space](https://sillywizard.space)
 
-A single page: five phases a point-cloud subject morphs through, and the
+A single page: four phases a point-cloud subject morphs through, and the
 projects hung off them.
 
 ## Stack
@@ -20,7 +20,7 @@ projects hung off them.
 
 Desktop and phone are two builds of the same site, chosen before first paint:
 the desktop runs a virtual scroll and 110k points, the phone pages one chapter
-per gesture and runs 30k - or a static poster if the device cannot carry it.
+per gesture and runs 64k (30k if it struggles) - or a static poster if the device cannot carry it.
 
 ## Running it
 

@@ -426,7 +426,25 @@ window.PAGE.register('annot', function (scope) {
      Returns the updated one-pin-per-frame flag, shared with the anchors. */
   function drawRoute(it, S, host, solved) {
     var pts = [], i;
-    for (i = 0; i < it.seeds.length; i++) {
+    /* A node on the way may have been knocked out (js/outage.js): then this is
+       the way round it, or nothing while it is being found. */
+    var way = window.OUTAGE ? window.OUTAGE.route(it.seeds) : undefined;
+    if (way === null) {
+      it.poly.setAttribute('opacity', '0');
+      it.dots.forEach(function (d) { d.setAttribute('opacity', '0'); });
+      return solved;
+    }
+    if (way) way.forEach(function (v) {
+      var w = S.project(v[0], v[1], v[2]);
+      if (w && isFinite(w.x + w.y)) pts.push([w.x - host.left, w.y - host.top]);
+    });
+    if (way && !pts.length) return solved;
+    while (way && it.dots.length < pts.length) {
+      var more = it.dots[1].cloneNode(false);
+      it.poly.parentNode.appendChild(more);
+      it.dots.push(more);
+    }
+    for (i = 0; !way && i < it.seeds.length; i++) {
       var sd = it.seeds[i];
       if (it.pins[i] < 0 && !solved && typeof S.pin === 'function') {
         it.pins[i] = S.pin(sd[0], sd[1], sd[2], it.phase); solved = 1;
@@ -458,6 +476,7 @@ window.PAGE.register('annot', function (scope) {
     }).join(' '));
     it.poly.setAttribute('opacity', '1');
     for (i = 0; i < it.dots.length; i++) {
+      if (i >= pts.length) { it.dots[i].setAttribute('opacity', '0'); continue; }
       it.dots[i].setAttribute('cx', pts[i][0].toFixed(1));
       it.dots[i].setAttribute('cy', pts[i][1].toFixed(1));
       it.dots[i].setAttribute('opacity', '1');

@@ -40,8 +40,11 @@ export function setScreen({ width = 1440, height = 900, reducedMotion = false } 
 
 /* The real index.html: head decisions applied, body in place, no scripts
    run. Returns the list of scripts the page's own loader would add. */
-export function loadPage({ width = 1440, height = 900, search = '', reducedMotion = false } = {}) {
-  const html = read('index.html');
+/* `systems`: with the section that is put away taken out again, so what draws it
+   stays tested while it waits. */
+export function loadPage({ width = 1440, height = 900, search = '', reducedMotion = false, systems = false } = {}) {
+  let html = read('index.html');
+  if (systems) html = html.replace(/<template data-parked="systems">([\s\S]*?)<\/template>/g, '$1');
   setSearch(search);
   setScreen({ width, height, reducedMotion });
 
@@ -68,8 +71,8 @@ export function loadPage({ width = 1440, height = 900, search = '', reducedMotio
 /* Reset every global the site writes, so one test cannot leak into the next. */
 export function resetGlobals() {
   ['PAGE', 'OFF', 'DORMANT', 'SUBSTRATE', 'SUBSTRATE_PHASES', 'PHONE_MATH', 'GOTO',
-   'M_GOTO', 'M_STATIC', 'TEAR_GLSL', 'TEAR_EDGE', 'TEAR_LIGHT', 'TEAR_RED',
-   'FACE_GEOM', 'FLOW_MATH', 'FLOW_STEP', 'SCROLL'].forEach((k) => { try { delete window[k]; } catch (e) { window[k] = undefined; } });
+   'M_GOTO', 'M_STATIC', 'M_LIGHTER', 'M_LITE', 'TEAR_GLSL', 'TEAR_EDGE', 'TEAR_LIGHT', 'TEAR_RED',
+   'FACE_GEOM', 'FLOW_MATH', 'FLOW_STEP', 'SCROLL', 'BOOK_MATH', 'OUTAGE_MATH', 'OUTAGE', 'OPENING', 'SWAY', 'LINKS', 'M_PAGER', 'M_PAGE_TO'].forEach((k) => { try { delete window[k]; } catch (e) { window[k] = undefined; } });
   vi.restoreAllMocks();
 }
 

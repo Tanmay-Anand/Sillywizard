@@ -12,7 +12,7 @@ import { bootSite, frames } from '../helpers/boot.mjs';
    Driven through the real scroll - GOTO and wheel events - not a back door. */
 
 let run;
-beforeEach(() => { run = bootSite({ width: 1440, height: 900, search: '?skip' }); });
+beforeEach(() => { run = bootSite({ systems: true, width: 1440, height: 900, search: '?skip' }); });
 afterEach(() => window.PAGE && window.PAGE.unmount());
 
 const slot = () => document.querySelector('[data-flow]');
@@ -26,10 +26,10 @@ const opacity = () => parseFloat(slot().style.opacity === '' ? '1' : slot().styl
 
 const HOLD = () => parseFloat(document.querySelector('.pane--ledger').dataset.hold) * window.innerHeight;
 const wheel = (dy) => window.dispatchEvent(new WheelEvent('wheel', { deltaY: dy, cancelable: true }));
-/* t of the way through the pin, 0..1 */
-const pinned = (t) => { window.GOTO(2); frames(60); wheel(t * HOLD()); frames(60); };
+/* SYSTEMS is section 4, the last. t: how far through its pin, 0..1 */
+const pinned = (t) => { window.GOTO(4); frames(60); wheel(t * HOLD()); frames(60); };
 /* off the pin: local < 0 still arriving, local > 0 already leaving */
-const away = (local) => { window.GOTO(2 + local); frames(60); };
+const away = (local) => { window.GOTO(4 + local); frames(60); };
 
 describe('the list - every question is in the page, in order', () => {
   it('mounts without an error', () => {
@@ -90,7 +90,7 @@ describe('one question at a time, while the section is pinned', () => {
   });
 
   it('scrolling down through the pin shows 01 to 08, in order', () => {
-    window.GOTO(2); frames(60);
+    window.GOTO(4); frames(60);
     const seen = [step()];
     for (let i = 0; i < 40; i++) {
       wheel(HOLD() / 40); frames(20);

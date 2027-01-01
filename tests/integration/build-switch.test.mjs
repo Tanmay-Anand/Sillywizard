@@ -25,13 +25,11 @@ describe('the pre-paint switch', () => {
     expect(cls().contains('is-mobile')).toBe(false);
   });
 
-  it('shows the loader on desktop, but never on a phone or under reduced motion', () => {
+  it('puts nothing between the visitor and the page: there is no loading screen', () => {
     loadPage({ width: 1440 });
-    expect(cls().contains('is-loading')).toBe(true);
-    loadPage({ width: 375 });
     expect(cls().contains('is-loading')).toBe(false);
-    loadPage({ width: 1440, reducedMotion: true });
-    expect(cls().contains('is-loading')).toBe(false);
+    expect(document.querySelector('.loader')).toBeNull();
+    expect(existsSync('js/loader.js')).toBe(false);
   });
 });
 
@@ -51,7 +49,7 @@ describe('the script list each build loads up front', () => {
 
   it('phone: no renderer up front (it is loaded later, only if the phone can carry it)', () => {
     const list = loadPage({ width: 375 });
-    ['substrate', 'tear', 'scroll', 'annot', 'face', 'loader', 'mstage'].forEach((f) => expect(list).not.toContain(f));
+    ['substrate', 'tear', 'scroll', 'annot', 'face', 'hud', 'mstage'].forEach((f) => expect(list).not.toContain(f));
   });
 
   it('phone: the pager is loaded; desktop never loads it', () => {

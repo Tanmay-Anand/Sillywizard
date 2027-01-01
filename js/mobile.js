@@ -4,7 +4,7 @@
    TWO WAYS TO RUN, CHOSEN HERE.
 
      live     the real subject: js/substrate.js and js/tear.js under the
-              phone budget (30k points, capped pixel ratio, no hover
+              phone budget (64k points, capped pixel ratio, no hover
               layers), driven by native scroll through js/mstage.js. Loaded
               AFTER the page is already readable, so a slow download or a
               slow phone never delays the copy.
@@ -14,7 +14,7 @@
               that the phone cannot keep up. Never a blank page either way.
 
    Never on this build: js/scroll.js (no virtual scroll on touch), js/hud.js's
-   instrument panel, js/loader.js, js/annot.js, js/face.js.
+   instrument panel, js/annot.js, js/face.js.
 
    WHAT SURVIVES, because it is the site rather than the effects: the type
    scale, the microtype, the red, the copy, the tone, and the bar. What
@@ -33,7 +33,11 @@ window.PAGE.register('mobile', function (scope) {
   var root      = document.documentElement;
   var readPhase = scope.querySelector('[data-m-phase]');
   var panes     = Array.prototype.slice.call(scope.querySelectorAll('.pane'));
-  var lightZone = scope.querySelector('.pane--field');
+  /* The paper runs from the first section that asks for it to the first dark
+     one after it. */
+  var paper = panes.filter(function (p) { return p.getAttribute('data-ground') === 'paper'; });
+  var lightZone = paper[0] || null;
+  var darkZone = paper.length ? panes[panes.indexOf(paper[paper.length - 1]) + 1] || null : null;
 
   /* ---- CAN THIS PHONE HAVE THE REAL THING? -------------------------------
      The rules live in js/phonemath.js (decideLive), where they are tested;
@@ -61,11 +65,12 @@ window.PAGE.register('mobile', function (scope) {
 
   /* Scripts for the live build, in execution order, and the modules they
      register. tools/check.py reads both lists. */
-  var LIVE_FILES  = ['tearfn', 'substrate', 'tear', 'mstage'];
+  var LIVE_FILES  = ['tearfn', 'opening', 'sway', 'substrate', 'tear', 'mstage'];
   var LIVE_MOUNTS = ['tear', 'substrate', 'mstage'];
 
   var live = canGoLive(), observers = [];
   if (live) root.classList.add('m-live');
+  root.classList.remove('m-wait');           // decided: the poster shows, or never does
 
   /* Back to the poster, from anywhere: the gate passed but the renderer did
      not start, or it started and could not keep up. Everything the live
@@ -77,6 +82,17 @@ window.PAGE.register('mobile', function (scope) {
     window.DORMANT.covered = true;           // anything still ticking stops drawing
     root.classList.remove('m-live', 'm-ready');
     startStatic();
+  };
+
+  /* The step before that: the same live build with the points it used to have.
+     js/mstage.js asks for it when a phone is carrying them, but not easily. */
+  window.M_LIGHTER = function (why) {
+    if (window.M_LITE || !root.classList.contains('m-live')) return false;
+    console.info('[mobile] fewer points:', why);
+    window.M_LITE = true;
+    window.PAGE.unmountOnly(LIVE_MOUNTS);
+    window.PAGE.mount(document, LIVE_MOUNTS);
+    return true;
   };
 
   function loadLive() {
@@ -118,7 +134,13 @@ window.PAGE.register('mobile', function (scope) {
       entries.forEach(function (e) {
         if (!e.isIntersecting) return;
         var name = (e.target.getAttribute('aria-label') || '').split(', ')[1] || '--';
-        if (name !== seen && readPhase) { seen = name; readPhase.textContent = name.toUpperCase(); }
+        if (name === seen) return;
+        seen = name;
+        if (readPhase) readPhase.textContent = name.toUpperCase();
+        var here = panes.indexOf(e.target);
+        Array.prototype.forEach.call(scope.querySelectorAll('.bar__btn[data-goto]'), function (b) {
+          b.classList.toggle('is-on', +b.dataset.goto === here);
+        });
       });
     }, { rootMargin: '-49% 0px -49% 0px', threshold: 0 });
     panes.forEach(function (p) { io.observe(p); });
@@ -147,10 +169,12 @@ window.PAGE.register('mobile', function (scope) {
        which on a phone it constantly does. */
     var io2 = null;
     if (lightZone) {
+      var reached = [false, false];
       io2 = new IntersectionObserver(function (entries) {
         entries.forEach(function (e) {
-          document.body.classList.toggle('is-light', e.isIntersecting || e.boundingClientRect.top < 0);
+          reached[e.target === darkZone ? 1 : 0] = e.isIntersecting || e.boundingClientRect.top < 0;
         });
+        document.body.classList.toggle('is-light', reached[0] && !reached[1]);
         /* THE BAND IS AT THE TOP, SO THE GROUND HAS TO TURN AT THE TOP.
 
            This used to collapse the root to a line across the middle, which is
@@ -165,6 +189,7 @@ window.PAGE.register('mobile', function (scope) {
            the paper below it change together. */
       }, { rootMargin: '0px 0px -64% 0px', threshold: 0 });
       io2.observe(lightZone);
+      if (darkZone) io2.observe(darkZone);
     }
 
     /* ---- the red consumes the object -------------------------------------
@@ -207,7 +232,7 @@ window.PAGE.register('mobile', function (scope) {
 
   return function () {
     observers.forEach(function (o) { if (o) o.disconnect(); });
-    window.M_STATIC = null;
+    window.M_STATIC = null; window.M_LIGHTER = null;
     Array.prototype.forEach.call(btns, function (b) { b.removeEventListener('click', onGoto); });
   };
 });

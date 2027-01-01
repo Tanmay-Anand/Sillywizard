@@ -55,10 +55,17 @@
      shape read by its outline; flat colour fields read by their FILL, and
      at 40k they came out as haze. Still two draw calls. */
   var N = 110000;
-  var PHASES = ['BUILD', 'BACKEND', 'SYSTEMS', 'AUTOMATION', 'OPEN SOURCE'];
+  /* PAGE ORDER, and the only place it is written down. shells and ENERGY below
+     are listed the same way. The work comes second: a visitor should not have
+     to read how something gets built before seeing that it was. */
+  var PHASES = ['BUILD', 'OPEN SOURCE', 'AUTOMATION', 'BACKEND', 'SYSTEMS'];
   /* How much each phase wanders on its own. SOLID is nearly still and
      DIFFUSE never settles — the drift IS the characterisation. */
-  var ENERGY = [0.06, 0.14, 0.30, 0.62, 1.00];
+  var ENERGY = [0.06, 1.00, 0.62, 0.14, 0.30];
+  /* How far right of centre the subject stands, in half-screens. The first two
+     sections put their words on the left and give it the rest. */
+  var SHIFT = [0.36, 0.34, 0, 0, 0];
+  var STACK = PHASES.indexOf('BACKEND');
 
   var REV = 12;             // reveal points: one live, eleven trailing
 
@@ -340,7 +347,7 @@
       anc[i] = src[s*8+6];
       lay[i] = src[s*8+7] / Math.max(1, b.L);        // 0..1 across the collage
     }
-    return { pos: pos, col: col, anchor: anc, layer: lay };
+    return { pos: pos, col: col, anchor: anc, layer: lay, layers: b.L };
   }
 
   /* ---- 1 · SECTION — the collage comes apart in DEPTH -------------------
@@ -729,6 +736,18 @@
     for (k = 0; k < nd.length; k++) wN += nd[k].rad * nd[k].rad;
     for (k = 0; k < edge.length; k++) wE += edge[k].len;
     var at = 0, nNode = Math.round(N * NODE_SHARE), nEdge = N - nNode;
+    /* FOR js/outage.js. `who` says which node a point belongs to, or which two
+       its link joins; `alt` is where it goes when that node is knocked out.
+       For a node that is dust around where it stood. For a link it is the way
+       round, filled in by state.reroute(). Its own random stream, so that the
+       globe above is the globe the routes in index.html were read from. */
+    var who = new Float32Array(N * 2), alt = new Float32Array(N * 3), along = new Float32Array(N);
+    var r5 = rng(404);
+    function dust(i, B) {
+      var u = r5() * 2 - 1, t = r5() * Math.PI * 2, s = Math.sqrt(1 - u*u);
+      var d = B.rad + 0.02 + Math.pow(r5(), 1.5) * 0.26;
+      alt[i*3] = B.x + s * Math.cos(t) * d; alt[i*3+1] = B.y + u * d; alt[i*3+2] = B.z + s * Math.sin(t) * d;
+    }
 
     for (k = 0; k < nd.length; k++) {
       var B = nd[k], n = Math.round(nNode * (B.rad * B.rad) / wN);
@@ -741,12 +760,14 @@
         a[at*3]   = B.x + sr * Math.cos(th2) * R3;
         a[at*3+1] = B.y + u * R3;
         a[at*3+2] = B.z + sr * Math.sin(th2) * R3;
+        who[at*2] = k; who[at*2+1] = -1; dust(at, B);
       }
     }
     for (k = 0; k < edge.length && at < N; k++) {
       var E = edge[k], A = nd[E.i], Bb = nd[E.j];
       var vx = Bb.x - A.x, vy = Bb.y - A.y, vz = Bb.z - A.z;
       var nE = Math.round(nEdge * E.len / wE);
+      E.at = at; E.n = Math.min(nE, N - at);
       for (var p3 = 0; p3 < nE && at < N; p3++, at++) {
         var t0 = A.rad / E.len, t1 = 1 - Bb.rad / E.len;
         var u2 = t0 + r() * Math.max(0.02, t1 - t0);
@@ -754,13 +775,15 @@
         a[at*3]   = A.x + vx * u2 + (r() - 0.5) * 0.0006;
         a[at*3+1] = A.y + vy * u2 + (r() - 0.5) * 0.0006;
         a[at*3+2] = A.z + vz * u2 + (r() - 0.5) * 0.0006;
+        who[at*2] = E.i; who[at*2+1] = E.j; along[at] = u2;
       }
     }
     /* The remainder goes into the NODES. It used to go on the edges, which
        quietly undid the thinning above every time the rounding left a few
        thousand points over. */
     while (at < N) {
-      var Bn = nd[(r() * nd.length) | 0];
+      var kn = (r() * nd.length) | 0, Bn = nd[kn];
+      who[at*2] = kn; who[at*2+1] = -1; dust(at, Bn);
       var u4 = r() * 2 - 1, t4 = r() * Math.PI * 2, s4 = Math.sqrt(1 - u4*u4);
       var R4 = Bn.rad * Math.pow(r(), 1 / 3);
       a[at*3]   = Bn.x + s4 * Math.cos(t4) * R4;
@@ -775,6 +798,7 @@
        were read off this list (state.graph) - so a route is a walk through
        struts the page actually draws, not a line laid over the top. */
     a.nodes = nd; a.edges = edge;
+    a.who = who; a.alt = alt; a.along = along;
     return a;
   }
 
@@ -895,6 +919,26 @@
     'uniform vec2 uLook;',
     'varying float vT, vFade, vAnc, vHot;',
     'varying vec3 vCol;',
+    /* AUTOMATION'S NODES CAN BE KNOCKED OUT (js/outage.js). uDown is how far
+       down each one is, aWho which node or link a point belongs to, aAlt where
+       it goes meanwhile. uNet is how much of this frame is that phase. */
+    'attribute vec2 aWho;',
+    'attribute vec3 aAlt;',
+    'uniform float uDown[64];',
+    'uniform float uNet, uTouch;',
+    'uniform vec4 uShock;',          // where the last one went, and how long ago
+    'varying float vGone, vTouch, vTaut;',
+    /* THE OPENING (js/opening.js) borrows the same two attributes, since it is
+       over before the other can begin: aAlt is where a point starts, aWho when
+       it sets off and how it travels. Below 0 there is no opening. uKick is the
+       body giving as the hat lands. */
+    'uniform float uIntro, uKick;',
+    /* HANGING FROM THE HAT, in BUILD (js/sway.js). uSway: his feet to the side,
+       his feet forward, their turn, the lift. uHang: how much of it applies, and
+       how far the hat has gone across. */
+    'uniform vec4 uSway;',
+    'uniform vec2 uHang;',
+    'uniform float uStack;',         // how much of this frame is BACKEND
     '',
     'void main(){',
     /* PER-POINT STAGGER. A single global mix moves every point at the same
@@ -913,11 +957,44 @@
     '  float t = clamp((drive - s0) / w, 0.0, 1.0);',
     '  t = t * t * (3.0 - 2.0 * t);',
     '  vec3 p = mix(aA, aB, t);',
+    '  vGone = 0.0; vTouch = 0.0; vTaut = 0.0;',
+    '  bool unborn = false;',
+    '  if (uIntro >= 0.0 && uLayer > 0.0){',
+    '    unborn = uIntro < aWho.x;',
+    '    float how = floor(aWho.y / 10.0);',
+    '    float k = clamp((uIntro - aWho.x) / (aWho.y - how * 10.0), 0.0, 1.0);',
+    '    float go = k * k * (3.0 - 2.0 * k);',
+    '    if (how > 1.5) go = k < 0.55 ? (k / 0.55) * (k / 0.55)',
+    '      : 1.0 - 0.075 * sin((k - 0.55) / 0.45 * 3.14159) * (1.0 - (k - 0.55) / 0.45 * 0.4);',
+    '    else if (how > 0.5){ float q = k - 1.0; go = 1.0 + 2.2 * q * q * q + 1.2 * q * q; }',
+    '    p = mix(aAlt, p, go);',
+    '    p.y = 0.115 + (p.y - 0.115) * (1.0 - uKick);',
+    '    p.x *= 1.0 + uKick * 0.6;',
+    '  }',
+    '  if (uNet > 0.0 && uLayer > 0.0){',
+    '    bool link = aWho.y > -0.5;',
+    '    float dn = uDown[int(aWho.x + 0.5)];',
+    '    if (link) dn = max(dn, uDown[int(aWho.y + 0.5)]);',
+    '    float g = clamp((dn - aR.y * 0.45) / 0.55, 0.0, 1.0);',
+    '    g = g * g * (3.0 - 2.0 * g) * uNet;',
+    '    p = mix(p, aAlt, g);',
+    /* A link on a detour is pulled tight: it stops drifting and sheds nothing,
+       so a clean line stands exactly where the network is going round. */
+    '    if (link) vTaut = g;',
+    '    if (!link){',
+    '      vGone = g;',
+    '      vTouch = abs(aWho.x - uTouch) < 0.5 ? uNet * (1.0 - g) : 0.0;',
+    '    }',
+    /* The knock travels out through the rest of it, once. */
+    '    vec3 sh = p - uShock.xyz;',
+    '    float sd = length(sh), front = uShock.w * 1.5;',
+    '    p += sh / max(sd, 0.02) * 0.085 * exp(-uShock.w * 3.2) * (1.0 - smoothstep(0.0, 0.16, abs(sd - front))) * uNet;',
+    '  }',
     '',
     /* THE DRIFT. Amplitude is the phase energy, so SOLID is nearly still and
        DIFFUSE never settles. Three frequencies, or the whole cloud breathes
        in unison and reads as one object wobbling. */
-    '  float e = uEnergy * 0.055;',
+    '  float e = uEnergy * 0.055 * (1.0 - 0.94 * vTaut);',
     '  p.x += sin(uTime * 0.7 + aR.x * 43.0) * e;',
     '  p.y += sin(uTime * 0.5 + aR.y * 71.0) * e * 0.8;',
     '  p.z += cos(uTime * 0.6 + aR.z * 57.0) * e;',
@@ -974,7 +1051,32 @@
     '  q.xz = vec2(q.x * cy2 + q.z * sy2, -q.x * sy2 + q.z * cy2);',
     '  float cp = cos(pit), sp = sin(pit);',
     '  q.yz = vec2(q.y * cp - q.z * sp, q.y * sp + q.z * cp);',
-    '  p = q + piv;',
+    '  vec3 stood = q + piv;',
+    '  if (uHang.x > 0.001){',
+    '    float h = clamp((p.y - 0.115) / 0.80, 0.0, 1.0), d = 1.0 - h;',
+    '    vec3 r = p - vec3(0.0, 0.93, 0.0);',                  // the hat's own hem
+    '    float w1 = mix(uLook.x * lead, uSway.z, d * d);',
+    '    float w2 = uSway.x * (d * 0.75 + 0.25);',
+    '    float w3 = uSway.y * (d * 0.75 + 0.25) + uLook.y * 0.6 * h;',
+    '    float c = cos(w1), s = sin(w1); r.xz = vec2(r.x * c + r.z * s, -r.x * s + r.z * c);',
+    '    c = cos(w2); s = sin(w2); r.xy = vec2(r.x * c - r.y * s, r.x * s + r.y * c);',
+    '    c = cos(w3); s = sin(w3); r.yz = vec2(r.y * c - r.z * s, r.y * s + r.z * c);',
+    '    stood = mix(stood, r + vec3(uHang.y, 0.93 + uSway.w, 0.0), uHang.x);',
+    '  }',
+    /* THE STACK IS LOOSE ALL THE WAY DOWN. The turn above is none at the foot
+       and whole only at the eyes, which left the bottom plates bolted to the
+       floor. Here every plate turns, about the middle, and each a little after
+       the one over it: the foot is on the same spring as his feet in BUILD. It
+       does not leave the ground or swing. project() below does the same. */
+    '  if (uStack > 0.001){',
+    '    float h = clamp((p.y + 0.20) / 1.85, 0.0, 1.0);',
+    '    vec3 r = p - vec3(0.0, 0.72, 0.0);',
+    '    float w1 = mix(uSway.z, uLook.x, h) * 1.35, w3 = uLook.y * 0.8;',
+    '    float c = cos(w1), s = sin(w1); r.xz = vec2(r.x * c + r.z * s, -r.x * s + r.z * c);',
+    '    c = cos(w3); s = sin(w3); r.yz = vec2(r.y * c - r.z * s, r.y * s + r.z * c);',
+    '    stood = mix(stood, r + vec3(0.0, 0.72, 0.0), uStack);',
+    '  }',
+    '  p = stood;',
     '',
     /* Centred on 0.72, not 0.5: the subject now runs from the foot of the
        panel to the tip of the hat, and 0.5 put the crown off the top. */
@@ -985,6 +1087,7 @@
     '  vT = aR.z;',
     '  vAnc = aAnchor;',
     '  vCol = aCol;',
+    '  if (unborn){ gl_Position = vec4(3.0, 3.0, 3.0, 1.0); gl_PointSize = 0.0; }',
     /* Depth fade: the far side recedes instead of reading as a flat sheet. */
     /* 4.3 was tuned when the camera sat at -3.30. Moving it to -3.95 to
        fit the hat put every point at (4.3-3.95)/2.2 = 0.16 of full
@@ -1011,7 +1114,7 @@
     'uniform float uRevGlow;',
     /* THE GROUND, AND THE POINTS ON IT. Same tearAt() js/tear.js paints
        with — see js/tearfn.js for why it is shared rather than copied. */
-    'uniform float uTear, uTearRed;',
+    'uniform float uTear, uTearDark, uTearRed;',
     'uniform vec3 uInkDark;',
     /* How bright the subject is on the DARK ground only. 1 on desktop. The
        phone runs the object as a background at reduced strength - and that
@@ -1021,6 +1124,8 @@
     'uniform float uDarkDim;',
     'varying float vT, vFade, vAnc, vHot;',
     'varying vec3 vCol;',
+    'varying float vGone, vTouch, vTaut;',
+    'uniform float uEye;',           // the eyes coming on
     window.TEAR_GLSL,
     '',
     'float hash2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
@@ -1072,7 +1177,7 @@
        per point, so the variation reads as grain in the material rather than
        as per-frame sparkle. */
     '  vec2 guv = gl_FragCoord.xy / uRes;',
-    '  float ground = tearAt(guv, uTear, 0.0);',
+    '  float ground = tearAt(guv, uTear, 0.0) * (1.0 - tearAt(guv, uTearDark, 19.0));',
     /* THE RED EATS THE SUBJECT, along the same torn edge that paints it.
        Fading the whole cloud out on a timer would have been easier and
        would have looked like two separate events; consuming it with the
@@ -1203,6 +1308,7 @@
        for its thinning below instead. */
     '  alpha *= mix(mix(1.0, 0.40, thin), 1.0, ground);',
     '  alpha *= (1.0 + vAnc * 1.25 + hot * 1.10);',
+    '  if (uLayer > 0.0){ col += vAnc * uEye * (vCol * 1.4 + 0.12); alpha *= 1.0 + vAnc * uEye; }',
     '  alpha *= (1.0 - burn);',
     /* ON PAPER, THINNING IS SUBTRACTION.
 
@@ -1221,7 +1327,11 @@
        are never shed: they are the one thing that keeps its colour here. */
     '  float shed = fract(vT * 7.31);',
     '  float cull = clamp(thin * 0.56 + (1.0 - vary) * 0.22 + lum * 0.22, 0.0, 0.78);',
-    '  if (vAnc < 0.5 && hot < 0.25 && shed < cull * ground) discard;',
+    /* Blue is the page's colour for what is being touched. Dust is fewer
+       points, never paler ones, for the reason above. */
+    '  col = mix(col, vec3(0.078, 0.314, 0.722), vTouch);',
+    '  if (shed > 1.0 - 0.35 * vGone) discard;',
+    '  if (vAnc < 0.5 && hot < 0.25 && vTouch < 0.5 && vTaut < 0.5 && shed < cull * ground) discard;',
     '  if (alpha <= 0.004) discard;',
     '  gl_FragColor = vec4(col, alpha);',
     '}'
@@ -1248,11 +1358,11 @@
        phases - under a smaller budget, rather than a second renderer that
        would drift from this one the first time either was edited.
 
-         n        points. 30k on a phone is not a guess: the object is drawn
-                  about 40% as large there (it is fitted to the WIDTH of a
-                  portrait screen), so 30k points land at the same density
-                  per screen pixel as 110k do on a desktop. Fewer would haze
-                  the colour fields; more is fill nobody can see.
+         n        points. It was 30k on a phone, the desktop's density per pixel
+                  for an object drawn 40% as large. In the hand that read as
+                  thin: the patches were haze and the eye was not round. 64k,
+                  and 90k on a tablet. A phone that cannot carry them goes
+                  back to 30k by itself (M_LIGHTER in js/mobile.js).
          dpr      a 3x phone would otherwise shade nine device pixels per CSS
                   pixel. At 1.5 the dots are still crisp.
          fluid    the hidden interior and the face reveal. A hover effect -
@@ -1266,18 +1376,15 @@
        ?off=: it is how the phone number gets tuned on a real phone. */
     var PHONE = document.documentElement.classList.contains('is-mobile');
     var P = PHONE
-      ? { n: 30000,  dpr: 1.5, fluid: false, pointer: false, power: 'default' }
+      ? { n: window.M_LITE ? 30000 : (canvas.clientWidth >= 560 ? 90000 : 64000),
+                     dpr: 1.5, fluid: false, pointer: false, power: 'default' }
       : { n: 110000, dpr: 2,   fluid: true,  pointer: true,  power: 'high-performance' };
     var nq = /[?&]n=(\d+)/.exec(location.search);
     if (nq) P.n = Math.max(4000, Math.min(200000, +nq[1]));
     N = P.n;
 
-    /* preserveDrawingBuffer so the HUD minimap can drawImage() this canvas
-       instead of standing up a second WebGL context for a 150px picture of
-       the same cloud. The phone has no minimap, so it does not pay for the
-       extra buffer copy. */
     var gl = canvas.getContext('webgl', {
-      alpha: true, antialias: false, preserveDrawingBuffer: !PHONE,
+      alpha: true, antialias: false, preserveDrawingBuffer: false,
       powerPreference: P.power
     });
     if (!gl) { console.warn('[substrate] no webgl'); return; }
@@ -1316,8 +1423,8 @@
       return c;
     })();
     var shells = [solid,
-                  makeSection(solid, anchor, layer), makeMesh(solid, anchor),
-                  makeSwarm(solid, anchor),   makeDiffuse(solid, anchor)];
+                  makeDiffuse(solid, anchor), makeSwarm(solid, anchor),
+                  makeSection(solid, anchor, layer), makeMesh(solid, anchor)];
     /* THE INTERIOR, IN TWO STATES.
 
        `under` is what it has always been — the collage's own material,
@@ -1425,6 +1532,8 @@
       rand[i*3] = rr2(); rand[i*3+1] = rr2(); rand[i*3+2] = rr2();
     }
     var randBuf = upload(rand);
+    var NET = PHASES.indexOf('AUTOMATION'), net = PHONE ? null : shells[NET];
+    var whoBuf = net ? upload(net.who) : null, altBuf = net ? upload(net.alt) : null;
     var ancBuf  = upload(anchor);
     /* THE INTERIOR NEEDS ITS OWN ANCHORS. aAnchor is what keeps a point's
        colour on the paper ground and exempts it from the stipple cull, and
@@ -1435,7 +1544,7 @@
 
     /* AND IF A PHOTOGRAPH TURNS UP, IT WINS.
 
-       js/face.js looks for assets/ref/face.jpg and samples it into the same
+       js/face.js looks for assets/ref/face.webp and samples it into the same
        three arrays. It is asynchronous and it usually finds nothing, so the
        buffers above are built from the drawn stand-in first and simply
        re-uploaded if a photo arrives. Nothing else in the pipeline knows or
@@ -1461,6 +1570,7 @@
     var locR = gl.getAttribLocation(prog, 'aR');
     var locN = gl.getAttribLocation(prog, 'aAnchor');
     var locC = gl.getAttribLocation(prog, 'aCol');
+    var locW = gl.getAttribLocation(prog, 'aWho'), locX = gl.getAttribLocation(prog, 'aAlt');
     gl.enableVertexAttribArray(locA);
     gl.enableVertexAttribArray(locB);
     gl.enableVertexAttribArray(locR);
@@ -1469,8 +1579,8 @@
 
     var U = {};
     ['uProj','uView','uModel','uMorph','uSettle','uSpin','uTime','uEnergy','uScale','uLayer',
-     'uInk','uInkDark','uDarkDim','uTear','uTearRed','uRes','uLook','uHot','uHotA','uHotN','uHotR','uRev','uRevRadius','uRevSoft','uRevWarp',
-     'uRevWarpScale','uRevWarpSpeed','uRevGlow'].forEach(function (n) {
+     'uInk','uInkDark','uDarkDim','uTear','uTearDark','uTearRed','uRes','uLook','uHot','uHotA','uHotN','uHotR','uRev','uRevRadius','uRevSoft','uRevWarp',
+     'uRevWarpScale','uRevWarpSpeed','uRevGlow','uDown','uNet','uTouch','uShock','uIntro','uKick','uEye','uSway','uHang','uStack'].forEach(function (n) {
       U[n] = gl.getUniformLocation(prog, n);
     });
 
@@ -1500,10 +1610,13 @@
        Declared below it, `var camZ = 3.35` would execute AFTER that call and
        quietly put the desktop distance back - the same hoisting trap this
        file has already hit twice. */
-    var FOV = 0.62, camZ = 3.35, camY = -0.02, camOY = 0;
+    var FOV = 0.62, camZ = 3.35, camY = -0.02, camOY = 0, camOX = 0;
     function frameCamera() {
       if (!PHONE || W < 1 || H < 1) return;
-      camZ = Math.max(3.35, Math.min(7.5, 2.69 * H / W));
+      /* By the width on a phone. On a tablet or a squat window there is width to
+         spare and the height is what runs out: at 4.6 he fits between the header
+         and the words, hat and all. */
+      camZ = Math.max(4.6, Math.min(7.5, 2.69 * H / W));
       camOY = 0.40;
     }
 
@@ -1595,7 +1708,7 @@
       window.addEventListener('blur', onLeave);
     }
 
-    var drawnSpin = 0, drawnLookX = 0, drawnLookY = 0, drawnTime = 0;
+    var drawnSpin = 0, drawnLookX = 0, drawnLookY = 0, drawnTime = 0, drawnStack = 0, drawnTurn = 0;
 
   /* ---- MODEL SPACE TO SCREEN PIXELS --------------------------------------
      js/annot.js draws leader lines from copy in the gutters to points on the
@@ -1637,6 +1750,13 @@
       var cp = Math.cos(pit), sp = Math.sin(pit);
       var ay = qy * cp - az * sp; az = qy * sp + az * cp;
       var px = ax, py = ay + 0.12 - 0.72, pz = az;      // unpivot, recentre
+      if (drawnStack > 0.001) {                         // BACKEND: see uStack
+        var hs = Math.max(0, Math.min(1, (y + 0.20) / 1.85));
+        var w1 = (drawnTurn + (drawnLookX - drawnTurn) * hs) * 1.35, w3 = drawnLookY * 0.8;
+        var c1 = Math.cos(w1), s1 = Math.sin(w1), bx = x * c1 + z * s1, bz = -x * s1 + z * c1;
+        var c3 = Math.cos(w3), s3 = Math.sin(w3), by = (y - 0.72) * c3 - bz * s3; bz = (y - 0.72) * s3 + bz * c3;
+        px += (bx - px) * drawnStack; py += (by - py) * drawnStack; pz += (bz - pz) * drawnStack;
+      }
 
       var c = Math.cos(drawnSpin), s = Math.sin(drawnSpin);
       var rx = c * px + s * pz, rz = -s * px + c * pz;  // uModel
@@ -1653,14 +1773,14 @@
       var f = 1 / Math.tan(FOV / 2);
       var aspect = canvas.width / canvas.height;
       return {
-        x: ((f / aspect) * vx / w * 0.5 + 0.5) * canvas.clientWidth,
+        x: (((f / aspect) * vx / w + camOX) * 0.5 + 0.5) * canvas.clientWidth,
         y: (0.5 - (f * vy / w + camOY) * 0.5) * canvas.clientHeight
       };
     };
   }
 
   var state = { progress: 0, phase: 0, morph: 0, spin: 0, energy: ENERGY[0],
-                  reveal: 0, tear: 0, tearRed: 0 };
+                  reveal: 0, tear: 0, tearDark: 0, tearRed: 0 };
 
 
     /* AFTER the literal, not before it. This used to sit up beside the
@@ -1669,15 +1789,16 @@
        and the whole module threw on mount. The subject simply did not
        appear, and the only clue was one line in the console. */
     state.project = makeProject(canvas);
-    /* Phase 1 is the sliced stack; morph is 0 at BUILD and 1 at BACKEND. */
+
+    /* BACKEND is the sliced stack; morph is 1 there and 0 one phase earlier. */
     /* `at` overrides the morph, for a caller that wants the slab's RESTING
        place rather than its place right now — js/annot.js seeds a pin with
        it, and a seed has to be the same point whatever the scroll happens
        to be doing when the pin gets resolved. */
     state.sliceCentre = function (k, dx, dz, at) {
       return sliceCentre(k, at !== undefined ? at
-                          : (state.phase === 0 ? state.morph
-                            : (state.phase >= 1 ? 1 : 0)), dx, dz);
+                          : (state.phase === STACK - 1 ? state.morph
+                            : (state.phase >= STACK ? 1 : 0)), dx, dz);
     };
     /* ---- AN ANCHOR THAT IS MATERIAL, NOT A COORDINATE ------------------
 
@@ -1729,6 +1850,26 @@
       if (pick < 0) return -1;
       pins.push(pick);
       return pins.length - 1;
+    };
+
+    /* ---- KNOCKING OUT A NODE (js/outage.js) -----------------------------
+       down[k] is how far gone node k is, touch the one being pointed at, and
+       reroute(n, [ax,ay,az, bx,by,bz]) lays link n from a to b for as long as
+       either of its ends is down. */
+    state.down = new Float32Array(64);
+    state.touch = -1;
+    state.shock = [0, 0, 0, 9];                        // x, y, z, seconds since
+    state.reroute = !net ? null : function (n, v) {
+      var E = net.edges[n], X = net.alt;
+      if (!E || !E.n) return;
+      for (var i = E.at; i < E.at + E.n; i++) {
+        var u = net.along[i];
+        X[i*3]   = v[0] + (v[3] - v[0]) * u;
+        X[i*3+1] = v[1] + (v[4] - v[1]) * u;
+        X[i*3+2] = v[2] + (v[5] - v[2]) * u;
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, altBuf);
+      gl.bufferSubData(gl.ARRAY_BUFFER, E.at * 12, X.subarray(E.at * 3, (E.at + E.n) * 3));
     };
 
     /* THE LAST POINT OF THE SHAPE, for a leader that has to land on the
@@ -1799,9 +1940,22 @@
     };
     window.SUBSTRATE = state;
 
-    var mini = scope.querySelector('#hudMini');
-    var mctx = mini ? mini.getContext('2d') : null;
-    var frame = 0, raf = 0, t0 = performance.now(), last = t0, wasAsleep = false, halfFrame = false;
+    var raf = 0, t0 = performance.now(), last = t0, wasAsleep = false, halfFrame = false;
+    var netNow = 0;
+    var swayed = window.SWAY ? window.SWAY({ still: window.DORMANT.reduced, phone: PHONE }) : null, hang = null;
+
+    /* ---- THE OPENING (js/opening.js) ------------------------------------- */
+    var OP = window.OPENING && !window.M_LITE && built.layers && !window.DORMANT.reduced && !location.hash &&
+             !/[?&]skip(&|=|$)/.test(location.search)
+      ? window.OPENING(solid, anchor, layer, built.layers, N) : null;
+    var inT = OP ? 0 : -1, settled = 0;
+    var opFrom = OP && upload(OP.from), opWhen = OP && upload(OP.when);
+    if (OP) { OP.from = OP.when = null; lookX = OP.away; }
+    function endOpening() {
+      inT = -1;
+      gl.deleteBuffer(opFrom); gl.deleteBuffer(opWhen);
+      opFrom = opWhen = OP = null;
+    }
 
     function drawLayer(a, b, layer, bufs, cbuf, abuf) {
       gl.bindBuffer(gl.ARRAY_BUFFER, cbuf);
@@ -1821,10 +1975,19 @@
     function draw(now) {
       raf = requestAnimationFrame(draw);
       var time = (now - t0) / 1000;
-      var dt = Math.min((now - last) / 1000, 0.1); last = now;
+      /* Never negative. A frame's timestamp is when the frame BEGAN, which on the
+         first one is before `last` was set at mount: -146ms, measured. */
+      var dt = Math.max(0, Math.min((now - last) / 1000, 0.1)); last = now;
 
       // the live point tracks the cursor and holds while the pointer is here
       havePointer += (wantPointer - havePointer) * Math.min(1, dt * 6);
+      if (OP) {
+        /* The clock waits for the page to stop stuttering as it loads, and runs
+           on fast once the reader has scrolled. */
+        if (++settled > 4) inT += Math.min(dt, 0.04) * (state.progress > 0.03 ? 4 : 1);
+        if (inT > OP.end || state.progress >= 1) endOpening();
+      }
+      state.opening = inT;
       settle += (wantPointer - settle) *
                 Math.min(1, dt * (wantPointer > settle ? SETTLE_IN : SETTLE_OUT));
       /* Park the cursor at the middle of the canvas rather than writing rev
@@ -1837,12 +2000,17 @@
       }
       rev[0] = (mx * dpr) / canvas.height;
       rev[1] = (canvas.height - my * dpr) / canvas.height;
-      rev[2] = havePointer;
+      /* No hole in AUTOMATION: there the pointer takes hold of a node, and it
+         cannot if the node dissolves as it gets there. */
+      /* Shut well before the section is centred: a hole scaled down with the
+         distance was a small ring of face following the pointer about. */
+      var open = OP ? 0 : Math.max(0, 1 - 2.5 * netNow);
+      rev[2] = havePointer * open;
       // the trail decays
       for (var k = 1; k < REV; k++) {
-        if (rev[k * 3 + 2] > 0) rev[k * 3 + 2] = Math.max(0, rev[k * 3 + 2] - dt * 1.5);
+        if (rev[k * 3 + 2] > 0) rev[k * 3 + 2] = Math.max(0, Math.min(rev[k * 3 + 2] - dt * 1.5, open));
       }
-      state.reveal = havePointer;
+      state.reveal = havePointer * open;
 
       /* ---- IT LOSES INTEREST ---------------------------------------------
          After six seconds of a still cursor the target stops being the
@@ -1863,14 +2031,22 @@
       /* Slower than anything else here, on purpose: the head is heavier
          than the cursor and has to ARRIVE AFTER it. That lag is the whole
          liveness cue — matched speeds read as a dial being turned. */
+      /* It holds still to be aimed at: a node that turned away from the pointer
+         reaching for it could never be caught. */
+      if (netNow > 0) { tx *= 1 - 0.55 * netNow; ty *= 1 - 0.55 * netNow; }
+      if (state.touch >= 0) { tx = lookX; ty = lookY; }
+      if (OP && inT < OP.turns) { tx = OP.away; ty = 0; }
       lookX += (tx - lookX) * Math.min(1, dt * 2.6);
       lookY += (ty - lookY) * Math.min(1, dt * 2.6);
+      /* On the ground while he is being built. Then his eyes come on, and the
+         hat picks him up. */
+      if (swayed) hang = swayed(dt, now / 1000, [lookX, lookY], ty, !OP || inT > OP.turns);
       /* THE MAXIMUM LIFE IN THE TRAIL. With no live stroke the reveal is 0
          everywhere, the inner cloud's alpha is `base * rv` = 0, and all
          40,960 of its fragments are discarded on the first alpha test. That
          is half the geometry on the page rendering nothing, and it is the
          state the page sits in whenever the cursor is still. */
-      var live = havePointer;
+      var live = havePointer * open;
       for (var lk = 1; lk < REV; lk++) if (rev[lk * 3 + 2] > live) live = rev[lk * 3 + 2];
       var fluidWorthDrawing = P.fluid && live > 0.004 && !window.OFF.has('fluid')
                                            && !window.OFF.has('reveal');
@@ -1879,6 +2055,7 @@
       var a = Math.floor(p), b = Math.min(PHASES.length - 1, a + 1);
       var m = p - a;
       state.phase = a; state.morph = m;
+      netNow = !net ? 0 : (a === NET ? 1 - m : (b === NET ? m : 0));
       state.energy = ENERGY[a] + (ENERGY[b] - ENERGY[a]) * m;
 
       var D = window.DORMANT;
@@ -1896,7 +2073,7 @@
          what is left moving is the drift, which is slow enough that half its
          frames are invisible. Skipping a frame presents nothing new, so the
          last one simply stays on the glass. */
-      if (PHONE && state.idle && (halfFrame = !halfFrame)) return;
+      if (PHONE && state.idle && !OP && (halfFrame = !halfFrame)) return;
       D.drawn++;
 
       gl.clearColor(0, 0, 0, 0);
@@ -1907,7 +2084,9 @@
       /* camOY is added to clip-space y in proportion to w, which moves the
          whole image on the glass without bending the perspective. */
       var proj = persp(FOV, aspect, 0.1, 20);
+      camOX = PHONE ? 0 : SHIFT[a] + (SHIFT[b] - SHIFT[a]) * m * m * (3 - 2 * m);
       proj[9] = -camOY;
+      proj[8] = -camOX;
       gl.uniformMatrix4fv(U.uProj, false, proj);
       /* Camera pulled back so the subject sits in the middle third. The
          composition is mostly EMPTY on purpose. */
@@ -1965,6 +2144,13 @@
          contrast. Turning the second one up means turning the first down. */
       gl.uniform1f(U.uScale, 5.0 * dpr * (camZ / 3.35));
       gl.uniform2f(U.uLook, lookX, lookY);
+      if (hang) {
+        gl.uniform4f(U.uSway, hang.side, hang.tip, hang.turn, hang.lift);
+        gl.uniform2f(U.uHang, a === 0 ? hang.free * (1 - m) : 0, hang.slide);
+      }
+      drawnStack = !hang ? 0 : (a === STACK ? 1 - m : (b === STACK ? m : 0));
+      drawnTurn = hang ? hang.turn : 0;
+      gl.uniform1f(U.uStack, drawnStack);
       /* Published by js/annot.js as [[x, y, z, strength], ...] in model
          space. Padded to eight because gl.uniform3fv wants the whole array
          and a short one leaves the previous frame's points lit. Strength is
@@ -1984,6 +2170,7 @@
       gl.uniform3f(U.uInkDark, 0.03, 0.03, 0.03);  // black on the paper
       gl.uniform1f(U.uDarkDim, darkDim);
       gl.uniform1f(U.uTear, window.OFF.has('tear') ? 0 : (state.tear || 0));
+      gl.uniform1f(U.uTearDark, window.OFF.has('tear') ? 0 : (state.tearDark || 0));
       gl.uniform1f(U.uTearRed, window.OFF.has('tear') ? 0 : (state.tearRed || 0));
       gl.uniform2f(U.uRes, canvas.width, canvas.height);
       gl.uniform3fv(U.uRev, window.OFF.has('reveal') ? new Float32Array(REV * 3) : rev);
@@ -1997,7 +2184,7 @@
       state.revealPx = {
         x: mx, y: my,
         r: REV_R * canvas.clientHeight,
-        on: havePointer
+        on: havePointer * open
       };
       gl.uniform1f(U.uRevSoft, 0.50);
       gl.uniform1f(U.uRevWarp, 0.34);
@@ -2005,20 +2192,36 @@
       gl.uniform1f(U.uRevWarpSpeed, 0.22);
       gl.uniform1f(U.uRevGlow, 0.45);
 
+      gl.uniform1f(U.uNet, netNow);
+      gl.uniform1f(U.uTouch, state.touch);
+      gl.uniform1fv(U.uDown, state.down);
+      gl.uniform4fv(U.uShock, state.shock);
+      var lit = OP ? inT - OP.eyes - 0.28 : -9, hit = OP ? inT - OP.lands : -1;
+      gl.uniform1f(U.uIntro, inT);
+      gl.uniform1f(U.uEye, lit > -0.18 ? Math.max(0, 1 - Math.abs(lit) / (lit < 0 ? 0.18 : 0.75)) : 0);
+      gl.uniform1f(U.uKick, hit > 0 ? 0.055 * Math.exp(-hit * 7) * Math.cos(hit * 20) : 0);
+      if (OP) {
+        gl.enableVertexAttribArray(locW); gl.enableVertexAttribArray(locX);
+        gl.bindBuffer(gl.ARRAY_BUFFER, opWhen);
+        gl.vertexAttribPointer(locW, 2, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, opFrom);
+        gl.vertexAttribPointer(locX, 3, gl.FLOAT, false, 0, 0);
+      } else if (netNow > 0) {
+        gl.enableVertexAttribArray(locW); gl.enableVertexAttribArray(locX);
+        gl.bindBuffer(gl.ARRAY_BUFFER, whoBuf);
+        gl.vertexAttribPointer(locW, 2, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, altBuf);
+        gl.vertexAttribPointer(locX, 3, gl.FLOAT, false, 0, 0);
+      } else {
+        gl.disableVertexAttribArray(locW); gl.disableVertexAttribArray(locX);
+      }
+
       /* FLUID FIRST, SHELL OVER IT. The fluid is clipped to the opening by
          its own alpha, so it can never show through the intact shell; drawing
          it underneath means the shell's edge fringe lands on top of it, which
          is where the fringe belongs. */
       if (fluidWorthDrawing) drawLayer(0, 1, -1.0, fluidBuf, uColBuf, faceAncBuf);
       if (!window.OFF.has('shell')) drawLayer(a, b, 1.0, shellBuf, colBuf);
-
-      /* The minimap is the SAME pixels, scaled — never a second render. Every
-         fourth frame is indistinguishable at 150px. */
-      if (mctx && !window.OFF.has('minimap') && (frame++ & 3) === 0) {
-        mctx.clearRect(0, 0, mini.width, mini.height);
-        mctx.globalAlpha = 0.9;
-        try { mctx.drawImage(canvas, 0, 0, mini.width, mini.height); } catch (e) {}
-      }
     }
     raf = requestAnimationFrame(draw);
 

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>All projects // Tanmay Anand</title>
+<meta name="description" content="Every open source project by Tanmay Anand on one page: what it does, what it runs on, and its latest release." />
+<meta name="color-scheme" content="light" />
+<meta name="theme-color" content="#f1f1ed" />
+<link rel="canonical" href="https://sillywizard.space/work" />
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png" />
+<link rel="stylesheet" href="css/base.css" />
+<!-- THE PLAIN ONE. No script and no pictures: for someone in a hurry, for a
+     screen reader, for a search engine, and for a browser with JavaScript off,
+     which index.html sends here. The words match the cards on index.html, and a
+     test holds them to it. -->
+<style>
+  :root{ --blue:#1450b8; --focus:#1450b8; }
+  body{ overflow:auto; background:#f1f1ed; color:#111; font-size:18px; line-height:1.45; }
+  main{ max-width:1180px; margin:0 auto; padding:clamp(28px,6vh,72px) clamp(20px,4vw,52px) 80px; }
+  h1{ margin:clamp(40px,10vh,110px) 0 clamp(28px,6vh,64px); font:400 clamp(44px,7vw,104px)/.95 var(--font-display); letter-spacing:-.02em; }
+  ul{ list-style:none; margin:0; padding:0; }
+  li{ display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1.7fr) minmax(0,1fr) 4.5em; gap:4px 32px;
+       align-items:baseline; padding:20px 0; border-top:1px solid rgba(0,0,0,.16); }
+  h2{ margin:0; font:400 clamp(24px,2.3vw,34px)/1.1 var(--font-display); }
+  p{ margin:0; }
+  .kind{ color:#4a4a4a; font-size:16px; }
+  .rel{ font-family:var(--font-display); }
+  h2 a:hover, .rel a:hover, .back:hover{ font-family:var(--font-display-50); }
+  .back{ font:400 20px/1.2 var(--font-display); }
+  .end{ display:flex; flex-wrap:wrap; gap:8px 32px; padding-top:28px; border-top:1px solid rgba(0,0,0,.16);
+         font:400 24px/1.3 var(--font-display); }
+  .end a:hover{ font-family:var(--font-display-50); }
+  @media (max-width:760px){
+    li{ grid-template-columns:1fr auto; } li p:nth-of-type(1){ grid-column:1 / -1; order:3; }
+    .kind{ grid-column:1 / -1; order:4; } h2 a, .rel a, .back, .end a{ display:inline-block; padding:8px 0; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="/">Tanmay Anand</a>
+  <h1>All projects</h1>
+  <ul role="list">
+    <li>
+      <h2><a href="https://praxis-chess.github.io/">Praxis Chess</a></h2>
+      <p>Reads finished chess games, names the recurring weakness, drills it back.</p>
+      <p class="kind">Web and Windows app</p>
+      <p class="rel"><a href="https://github.com/Praxis-Chess/Praxis-Chess/releases/latest">v1.6.0</a></p>
+    </li>
+    <li>
+      <h2><a href="https://github.com/Tanmay-Anand/Carta">Carta</a></h2>
+      <p>A network survey tool that documents every device, with the evidence.</p>
+      <p class="kind">Command line, desktop and Android</p>
+      <p class="rel"><a href="https://github.com/Tanmay-Anand/Carta/releases/latest">v1.0.0</a></p>
+    </li>
+    <li>
+      <h2><a href="https://github.com/Tanmay-Anand/Redkeep">Redkeep</a></h2>
+      <p>Self-hosted VAPT in an isolated lab.</p>
+      <p class="kind">Local control panel and Docker lab</p>
+      <p class="rel"></p>
+    </li>
+    <li>
+      <h2><a href="https://github.com/Tanmay-Anand/Forte">Forte</a></h2>
+      <p>A workout tracker. Used every day, except weekends.</p>
+      <p class="kind">Android app</p>
+      <p class="rel"><a href="https://github.com/Tanmay-Anand/Forte/releases/latest">v1.3.0</a></p>
+    </li>
+    <li>
+      <h2><a href="https://github.com/Tanmay-Anand/Sheaf">Sheaf</a></h2>
+      <p>Asks a spreadsheet a question in English. The model plans; it never touches a cell.</p>
+      <p class="kind">Excel add-in</p>
+      <p class="rel"></p>
+    </li>
+    <li>
+      <h2><a href="https://github.com/Tanmay-Anand/Vantix">Vantix</a></h2>
+      <p>One schema file becomes the entities and the repositories.</p>
+      <p class="kind">Command line and Maven plugin</p>
+      <p class="rel"></p>
+    </li>
+    <li>
+      <h2><a href="https://github.com/Tanmay-Anand/GoblinKit">GoblinKit</a></h2>
+      <p>Repetitive work drawn on a canvas instead of written as a script.</p>
+      <p class="kind">Local web app</p>
+      <p class="rel"></p>
+    </li>
+    <li>
+      <h2><a href="https://github.com/Tanmay-Anand/contract-sentinel">Contract Sentinel</a></h2>
+      <p>Watches every API contract and names what it breaks.</p>
+      <p class="kind">Web dashboard</p>
+      <p class="rel"></p>
+    </li>
+  </ul>
+  <p class="end"><a href="mailto:tanmayanand2002@gmail.com">Send an email</a> <a href="https://github.com/Tanmay-Anand">GitHub</a>
+    <a href="https://www.linkedin.com/in/tanmay-anand-8441931a0/">LinkedIn</a></p>
+</main>
+</body>
+</html>

@@ -9,7 +9,7 @@ its symbol, and clearing a background.
 |---|---|---|
 | `praxis.webp` | `Praxis-Chess/frontend/public/praxis_logo.png` | trimmed |
 | `redkeep.webp` | `redkeep/resources/redkeep-logo/png/transparent/redkeep-mark-dark-1024.png` | trimmed, scaled to 96px tall |
-| `forte.webp` | `Forte/Resources/logo-light.png` | the only Forte logo is opaque, so the background *outside* the badge was cleared by filling inward from the corners; the badge's own white interior is kept |
+| `forte.webp` | `Forte/Resources/logo-mountain-range.png` | trimmed, scaled to 96px tall. Forte's logo since v1.3.0; the square "Forte." badge it replaced is gone |
 | `sheaf.webp` | `Sheaf/Resources/Sheaf-logo-light-glass.png` | the stacked-sheets symbol only - the word "Sheaf" after it was cut away |
 | `vantix.webp` | `Vantix/vantix-logo-transparent.png` | the "VX" symbol only - the word "Vantix" after it was cut away |
 | `goblinkit.webp` | `GoblinKit/assets/logo/goblinkit-mark.png` | trimmed, scaled to 96px tall |
@@ -21,7 +21,7 @@ A card can spare about 34px beside the project name. At that size the two
 wordmarks (Sheaf about 4:1, Vantix about 5:1) would have taken most of a card's
 width, so each card carries the project's symbol instead.
 
-In colour the six are pink, black, black, green, blue and green, which side by
+In colour they are pink, black, teal, green, blue and green, which side by
 side reads like a sponsor strip on a page that is otherwise ink, red and paper.
 So they rest in greyscale (`.pcard__mark` in `css/site.css`) and come into full
 colour when their card is hovered, focused, or has its panel open.

@@ -10,7 +10,6 @@
      reveal   the pointer trail — forces the reveal to zero, which also
               makes `fluid` contribute nothing
      drift    the per-point idle wander and the scroll rotation
-     minimap  the HUD's drawImage copy of the main canvas
      copy     the whole text stage
 
    WHY THIS EXISTS RATHER THAN COMMENTING THINGS OUT

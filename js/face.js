@@ -169,7 +169,7 @@ window.FACE_GEOM = (function () {
      exactly the thing a sum of gaussians cannot invent. It has to be
      measured off a photograph.
 
-     So: drop a frontal photo at assets/ref/face.jpg (or .png) and this
+     So: drop a frontal photo at assets/ref/face.webp and this
      takes over. Nothing else changes -- same buffers, same reveal, same
      settle, same everything downstream.
 
@@ -201,8 +201,9 @@ window.FACE_GEOM = (function () {
   /* ONE PATH, NOT A LIST OF CANDIDATES. Trying four extensions meant four
      404s in the console of every machine that has not added a photo yet,
      which is noise that trains you to ignore the console. One probe, one
-     line, and the README says to name the file face.jpg whatever it is. */
-  var PHOTO = 'assets/ref/face.jpg';
+     line, and the README says to name the file face.webp whatever it is.
+     900px square is all it needs: sampleImage() reads it at 900 at most. */
+  var PHOTO = 'assets/ref/face.webp';
 
   /* The subjects own box, from js/substrate.js: the collage runs from about
      y 0.10 at the foot of the panel to the tip of the hat. The portrait

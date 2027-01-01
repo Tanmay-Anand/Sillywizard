@@ -35,8 +35,9 @@
                 indistinguishable, and the object never switches off now, so
                 this is where its battery saving comes from.
 
-   AND IT WATCHES ITSELF. The first stretch of frames is timed; a phone that
-   cannot hold roughly 24fps is handed back to the static build
+   AND IT WATCHES ITSELF. The first stretch of frames after the opening is
+   timed; a phone under 40fps is given fewer points and timed again, and one that
+   still cannot hold roughly 24fps is handed back to the static build
    (window.M_STATIC in js/mobile.js) rather than left stuttering.
    ========================================================================== */
 window.PAGE.register('mstage', function (scope) {
@@ -53,9 +54,15 @@ window.PAGE.register('mstage', function (scope) {
   var ftr = scope.querySelector('#ftr');
   var words = Array.prototype.slice.call(scope.querySelectorAll('.bgw__word'));
   var btns = Array.prototype.slice.call(scope.querySelectorAll('.bar__btn[data-goto]'));
+  var barEl = scope.querySelector('.bar');
   var readPhase = scope.querySelector('[data-m-phase]');
   var NAMES = window.SUBSTRATE_PHASES || [];
-  var LIGHT = 3;                         // AUTOMATION: where the paper starts
+  /* Which sections stand on paper (data-ground in index.html), and AUTOMATION,
+     whose cloud fills the frame and is blurred behind its text. */
+  var PAPER = panes.findIndex(function (p) { return p.getAttribute('data-ground') === 'paper'; });
+  var AFTER = PAPER;
+  while (panes[AFTER] && panes[AFTER].getAttribute('data-ground') === 'paper') AFTER++;
+  var AUTO = panes.findIndex(function (p) { return p.classList.contains('pane--field'); });
   /* The numbers - morph target, settle point, tear placement - live in
      js/phonemath.js, where they are tested. This file only feeds them. */
   var M = window.PHONE_MATH;
@@ -104,7 +111,7 @@ window.PAGE.register('mstage', function (scope) {
     var y = window.scrollY;
 
     /* ---- the probe: time real frames while the renderer draws ---------- */
-    if (!probe.done && !window.DORMANT.covered && !window.DORMANT.hidden) {
+    if (!probe.done && !(S.opening >= 0) && !window.DORMANT.covered && !window.DORMANT.hidden) {
       if (probe.t) {
         var fdt = now - probe.t;
         if (fdt > 0 && fdt < 500) probe.dts.push(fdt);
@@ -114,6 +121,10 @@ window.PAGE.register('mstage', function (scope) {
         probe.done = true;
         var median = probe.dts.slice().sort(function (a, b) { return a - b; })[45];
         console.info('[mstage] median frame', median.toFixed(1) + 'ms');
+        /* Above 40fps it is left alone. Below, fewer points are tried before no
+           points: the second time round it is measured with those. */
+        if (median > 25 && !/[?&]live(&|=|$)/.test(location.search) && window.M_LIGHTER &&
+            window.M_LIGHTER('median frame ' + median.toFixed(0) + 'ms')) return;
         if (median > 42 && !/[?&]live(&|=|$)/.test(location.search)) {
           if (window.M_STATIC) window.M_STATIC('median frame ' + median.toFixed(0) + 'ms');
           return;
@@ -151,8 +162,11 @@ window.PAGE.register('mstage', function (scope) {
        sits inside AUTOMATION's opening so its shards can never reach the
        copy above. NOT eased: the paper is that section's own ground and
        has to stay attached to it. */
-    var light = geo[LIGHT] ? geo[LIGHT].top + 0.18 * Hc : 1e9;
-    S.tear = M.tearAt(light, y, Hc);
+    var light = geo[PAPER] ? geo[PAPER].top + 0.18 * Hc : 1e9;
+    var dark = geo[AFTER] ? geo[AFTER].top + 0.18 * Hc : 1e9;
+    var down = M.tearAt(dark, y, Hc);
+    S.tear = down >= 1 ? 0 : M.tearAt(light, y, Hc);
+    S.tearDark = down >= 1 ? 0 : down;
     /* The footer is the end of the document, so it cannot scroll far enough
        to carry its edge off the top of the screen - measured, the red
        stalled at 0.78 with a strip of the old ground still showing. Over the
@@ -164,9 +178,15 @@ window.PAGE.register('mstage', function (scope) {
     /* The only time the object stops: the red has fully arrived over it. */
     window.DORMANT.covered = S.tearRed >= 0.995;
 
-    /* chrome: light once the paper is under the header */
-    set('light', (light - y) < 0.04 * Hc, function (v) {
+    /* chrome: light while the paper is under the header */
+    set('light', (light - y) < 0.04 * Hc && !((dark - y) < 0.04 * Hc), function (v) {
       document.body.classList.toggle('is-light', v);
+    });
+
+    /* The bar is at the other end of the screen, and turns when the edge has
+       passed IT. */
+    set('barlight', (light - y) < 0.92 * Hc && !((dark - y) < 0.92 * Hc), function (v) {
+      if (barEl) barEl.classList.toggle('is-paper', v);
     });
 
     /* current phase: the readout and the bar */
@@ -179,10 +199,10 @@ window.PAGE.register('mstage', function (scope) {
     /* AUTOMATION cloud blur: activate only after the .lede text has risen
        above the object band's bottom edge (top 6.2lvh + height 45.2lvh =
        51.4lvh). Until then the text sits below the cloud and needs no blur.
-       geo[LIGHT].start = pane.top + 58lvh (pane padding). Condition:
+       geo[AUTO].start = pane.top + 58lvh (pane padding). Condition:
        text's viewport position < 51.4lvh  →  y > start - 0.514 * Hc */
-    var g3 = geo[LIGHT];
-    set('fieldblur', cur === LIGHT && g3 && y > g3.start - 0.514 * Hc, function (v) {
+    var g3 = geo[AUTO];
+    set('fieldblur', cur === AUTO && g3 && y > g3.start - 0.514 * Hc, function (v) {
       document.body.classList.toggle('is-field-blur', v);
     });
 
